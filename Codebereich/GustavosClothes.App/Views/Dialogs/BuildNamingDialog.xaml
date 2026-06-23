@@ -1,0 +1,79 @@
+<Window x:Class="GustavosClothes.App.Views.Dialogs.BuildNamingDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Teile benennen" Height="640" Width="680"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True"
+        FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI"
+        Background="Transparent" ResizeMode="NoResize">
+
+    <Border CornerRadius="14" Background="{StaticResource BgSurfaceBrush}"
+            BorderBrush="#22FFFFFF" BorderThickness="1" ClipToBounds="True">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.6" Color="#000000"/>
+        </Border.Effect>
+
+        <Grid Margin="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="28,24,28,8"
+                        MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <TextBlock Text="Teile benennen" FontSize="20" FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="Vergib jedem Teil einen Namen (z. B. &quot;ADVHose&quot;). Der Name erscheint in der Bibliothek und in der Einbauanleitung des Builds."/>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="16,8,16,8" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="RowsHost">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="12,4" Padding="12,8" CornerRadius="8"
+                                    Background="{StaticResource BgInputBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="280"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="#332C8AED" CornerRadius="5"
+                                            Padding="8,3" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrandAccentBrush}"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding SubText}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBox Grid.Column="2" Height="34"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" Margin="28,8,28,22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox Grid.Column="0" x:Name="DontAskCheck" VerticalAlignment="Center"
+                          Foreground="{StaticResource TextSecondaryBrush}"
+                          Content="Künftig nicht mehr fragen (vorhandene Namen verwenden)"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Abbrechen" Style="{StaticResource GhostButtonStyle}"
+                            Height="40" Width="120" Margin="0,0,10,0" Click="Cancel_Click"/>
+                    <Button Content="Übernehmen &amp; builden" Style="{StaticResource PrimaryButtonStyle}"
+                            Height="40" Width="200" Click="Ok_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,38 @@
+# ===== .NET / Visual Studio build artifacts =====
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+packages/
+
+# ===== Published / deliverable binaries (regenerable) =====
+Productionready/
+**/publish/
+publish_out/
+**/publish_out/
+**/publish_self_contained/
+
+# ===== Unity generated =====
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+[Bb]uild/
+[Bb]uilds/
+*.apk
+*.aab
+
+# ===== Bundled runtimes (binary, not source) =====
+**/UnityPlayer/
+**/MonoBleedingEdge/
+
+# ===== Unreal generated =====
+[Ss]aved/
+[Ii]ntermediate/
+[Dd]erivedDataCache/
+
+# ===== OS =====
+Thumbs.db
+.DS_Store

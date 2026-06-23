@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\GustavosClothes.Core\GustavosClothes.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="System.Management" Version="10.0.8" />
+  </ItemGroup>
+
+  <!-- Embed the native auth core INTO this assembly (so it ends up inside the single-file exe,
+       not loose on disk). NativeLicense extracts + loads it at runtime. Embedding it inside the
+       obfuscated assembly also means it can't simply be deleted/swapped (fail-closed hardening). -->
+  <ItemGroup Condition="Exists('..\native\gc_auth\build\Release\gc_auth.dll')">
+    <EmbeddedResource Include="..\native\gc_auth\build\Release\gc_auth.dll">
+      <LogicalName>gc_auth.dll</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Windows-only: uses WMI (System.Management) for HWID. The product is a Windows app. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

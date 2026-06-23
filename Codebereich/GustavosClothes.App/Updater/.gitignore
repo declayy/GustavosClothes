@@ -1,0 +1,4 @@
+# Roh-Token (deine Eingabe) — niemals committen.
+release.token
+# Generierter Token-Code (enthält nach dem Build den echten Token) — niemals committen.
+ReleaseTokenValue.g.cs

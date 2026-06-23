@@ -1,0 +1,546 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.PreviewPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:wf="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+      Background="{StaticResource BgDeepBrush}">
+
+    <!-- Editor layout: combined Browser+Inspector panel (left) | big 3D Viewport (right) -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ══════════════════════════════════════════
+             LEFT: mode toggle + active panel + status
+        ══════════════════════════════════════════ -->
+        <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}">
+            <Grid Margin="14,16,14,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>   <!-- mode toggle -->
+                    <RowDefinition Height="*"/>      <!-- active panel -->
+                    <RowDefinition Height="Auto"/>   <!-- status line -->
+                </Grid.RowDefinitions>
+
+                <!-- ── Mode toggle: Kleidung | Ped ── -->
+                <Border Grid.Row="0" Background="{StaticResource BgCardBrush}" CornerRadius="8" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="OutfitModeBtn" Content="Kleidung" Height="36"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                ToolTip="Kleidungs-Browser und Outfit-Verwaltung"
+                                Click="OutfitMode_Click"/>
+                        <Button x:Name="PedModeBtn" Grid.Column="1" Content="Ped" Height="36"
+                                Style="{StaticResource GhostButtonStyle}"
+                                ToolTip="Ped-Modell und Komponenten anpassen"
+                                Click="PedMode_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- ══════════════════════════════════════════
+                     OUTFIT PANEL (clothing browser + inspector)
+                ══════════════════════════════════════════ -->
+                <Grid x:Name="OutfitPanel" Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>   <!-- browser controls -->
+                        <RowDefinition Height="1.1*"/>   <!-- parts list -->
+                        <RowDefinition Height="Auto"/>   <!-- divider -->
+                        <RowDefinition Height="2*"/>     <!-- inspector -->
+                    </Grid.RowDefinitions>
+
+                    <!-- ── Browser controls ── -->
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="TEILE-BROWSER" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,8"/>
+                        <ComboBox x:Name="SexFilter" Margin="0,0,0,6"
+                                  Background="{StaticResource BgInputBrush}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  BorderBrush="{StaticResource TextMutedBrush}"
+                                  ToolTip="Männer- oder Frauen-Ped anzeigen"
+                                  SelectionChanged="SexFilter_Changed">
+                            <ComboBoxItem Content="Männer-Ped" IsSelected="True"/>
+                            <ComboBoxItem Content="Frauen-Ped"/>
+                        </ComboBox>
+                        <TextBox x:Name="SearchBox" Margin="0,0,0,6"
+                                 Style="{StaticResource ModernTextBoxStyle}"
+                                 ToolTip="Suche nach Name (z. B. jbib_003)"
+                                 TextChanged="SearchBox_TextChanged"/>
+                        <ComboBox x:Name="CategoryFilter" Margin="0,0,0,6"
+                                  Background="{StaticResource BgInputBrush}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  BorderBrush="{StaticResource TextMutedBrush}"
+                                  DisplayMemberPath="Label"
+                                  ToolTip="Kategorie (Oberteil, Hose, Schuhe …)"
+                                  SelectionChanged="CategoryFilter_Changed"/>
+                        <Button x:Name="RemoveWornButton"
+                                Content="Teil ausziehen (Kategorie leeren)" Margin="0,0,0,8"
+                                Style="{StaticResource GhostButtonStyle}"
+                                ToolTip="Zieht das aktuell getragene Teil dieser Kategorie aus"
+                                Click="RemoveWorn_Click"/>
+                    </StackPanel>
+
+                    <!-- ── Parts list ── -->
+                    <ListBox x:Name="DrawableList" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             SelectionChanged="DrawableList_SelectionChanged"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.ScrollUnit="Pixel">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="12" Padding="4,3"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- ── Divider ── -->
+                    <Border Grid.Row="2" Height="1" Margin="-14,10,-14,12" Background="#1C1C28"/>
+
+                    <!-- ══════════════════════════════════════════
+                         INSPECTOR: all actions for the selected part
+                    ══════════════════════════════════════════ -->
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
+                            <!-- Kopf: was ist ausgewählt -->
+                            <TextBlock Text="AUSGEWÄHLTES TEIL" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                            <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock x:Name="SelectedPartText" Text="— nichts ausgewählt —"
+                                               FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="SelectedPartMeta" Text="Wähle oben ein Teil aus der Liste."
+                                               FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{StaticResource TextMutedBrush}"/>
+                                    <CheckBox x:Name="HasSkinCheck" Margin="0,8,0,0"
+                                              Content="Zeigt Haut / Arme (z. B. T-Shirt)" FontSize="12" Cursor="Hand"
+                                              Foreground="{StaticResource TextSecondaryBrush}"
+                                              IsEnabled="False" Checked="HasSkin_Changed" Unchecked="HasSkin_Changed"
+                                              ToolTip="Anhaken, wenn das Teil Haut zeigt (z. B. T-Shirt mit sichtbaren Armen). Falsch gesetzt = Teil ist im Spiel unsichtbar."/>
+                                    <CheckBox x:Name="HighHeelCheck" Margin="0,6,0,0" Visibility="Collapsed"
+                                              Content="High Heels (Höhen-Offset)" FontSize="12" Cursor="Hand"
+                                              Foreground="{StaticResource TextSecondaryBrush}"
+                                              Checked="HighHeel_Changed" Unchecked="HighHeel_Changed"
+                                              ToolTip="Nur für Schuhe: hebt den Ped an, damit High Heels nicht im Boden versinken (erzeugt die creaturemetadata)."/>
+                                    <TextBlock x:Name="PolyHint" Margin="0,8,0,0" FontSize="11" Visibility="Collapsed"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Textur -->
+                            <TextBlock Text="TEXTUR" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                            <ComboBox x:Name="VariantSelector" Margin="0,0,0,6"
+                                      Background="{StaticResource BgInputBrush}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      BorderBrush="{StaticResource TextMutedBrush}"
+                                      IsEnabled="False"
+                                      ToolTip="Farbvariante des Teils (im Spiel: Texture A/B/C …)"
+                                      SelectionChanged="VariantSelector_Changed"/>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="VariantDupBtn" Content="+ Neue Variante"
+                                        Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                        ToolTip="Kopie der aktuellen Farbvariante anlegen — danach Textur ändern"
+                                        Click="VariantDup_Click"/>
+                                <Button x:Name="VariantDelBtn" Grid.Column="2" Content="– Entfernen"
+                                        Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                        ToolTip="Aktuelle Farbvariante entfernen" Click="VariantDel_Click"/>
+                            </Grid>
+                            <Button x:Name="EditPsButton"
+                                    Content="In Photoshop bearbeiten" Margin="0,0,0,4"
+                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                    ToolTip="Öffnet die Textur in Photoshop. Jedes Strg+S dort aktualisiert die 3D-Vorschau live."
+                                    Click="EditInPhotoshop_Click"/>
+                            <Button x:Name="ApplyPsButton"
+                                    Content="Bearbeitung übernehmen" Margin="0,0,0,4"
+                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                    ToolTip="Beendet die Photoshop-Sitzung und speichert die bearbeitete Textur dauerhaft (eigener Ordner — das Original-Archiv bleibt unberührt)."
+                                    Click="ApplyEditedTexture_Click"/>
+                            <Button x:Name="ImportTexButton"
+                                    Content="Eigene Textur-Datei laden" Margin="0,0,0,14"
+                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                    ToolTip="PNG/JPG/DDS/YTD auswählen und auf dieses Teil legen."
+                                    Click="ImportTexture_Click"/>
+
+                            <!-- Übernehmen -->
+                            <TextBlock Text="ÜBERNEHMEN" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                            <Button x:Name="AddToBuildButton"
+                                    Content="Als eigenes Item speichern" Margin="0,0,0,14" Height="40"
+                                    Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False"
+                                    ToolTip="Speichert dieses Teil (mit deinen Textur-Änderungen) als EIGENES neues Item — Neustart-sicher, eigener Ordner — und setzt es auf die Build-Liste. Du wirst nach einem Namen gefragt (basename_X)."
+                                    Click="AddToBuild_Click"/>
+
+                            <!-- Aktuell getragen -->
+                            <TextBlock Text="AKTUELL GETRAGEN" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                            <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="8,6" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock x:Name="WornEmptyHint" Text="Noch nichts angezogen — wähle oben ein Teil."
+                                               FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <ItemsControl x:Name="WornList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,2">
+                                                    <Button DockPanel.Dock="Right" Width="18" Height="18" Cursor="Hand"
+                                                            Background="Transparent" BorderThickness="0" Padding="0"
+                                                            ToolTip="Dieses Teil ausziehen" Tag="{Binding Type}"
+                                                            Click="WornRemove_Click" VerticalAlignment="Center">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="dot" Width="18" Height="18" CornerRadius="9" Background="#C0392B">
+                                                                    <TextBlock Text="✕" FontSize="10" Foreground="White"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="dot" Property="Background" Value="#E74C3C"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Text}" FontSize="11" Margin="0,0,8,0"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Outfit -->
+                            <TextBlock Text="OUTFIT (SET AUS MEHREREN TEILEN)" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                            <ComboBox x:Name="OutfitCombo" Margin="0,0,0,6"
+                                      Background="{StaticResource BgInputBrush}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      BorderBrush="{StaticResource TextMutedBrush}"
+                                      ToolTip="Gespeicherte Outfits (Sets aus mehreren Teilen)"/>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="Anziehen" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Setzt alle Teile dieses Outfits gleichzeitig auf den Ped — so siehst du das komplette Set."
+                                        Click="OutfitApply_Click"/>
+                                <Button Grid.Column="2" Content="Speichern" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Merkt sich alles, was der Ped gerade trägt, als neues Outfit."
+                                        Click="OutfitSave_Click"/>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="Getragenes → Build-Liste" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Alles aktuell Getragene (die Liste 'Aktuell getragen') zur Build-Liste hinzufügen — unabhängig vom Outfit-Dropdown. Zum Builden eines Outfits dieses erst anwenden."
+                                        Click="OutfitToBuild_Click"/>
+                                <Button Grid.Column="2" Content="Löschen" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Gewähltes Outfit löschen" Click="OutfitDelete_Click"/>
+                            </Grid>
+
+                            <!-- ── Preview settings ── -->
+                            <Border Height="1" Margin="-14,16,-14,12" Background="#1C1C28"/>
+                            <TextBlock Text="VORSCHAU" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,8"/>
+
+                            <CheckBox x:Name="WalkAnimCheck" Content="Ped bewegen (Animation)"
+                                      Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Cursor="Hand"
+                                      Checked="WalkAnim_Changed" Unchecked="WalkAnim_Changed"
+                                      ToolTip="Lässt den Ped die gewählte Animation abspielen, damit du das Teil in Bewegung siehst."/>
+                            <ComboBox x:Name="ClipCombo" Margin="0,6,0,2" IsEnabled="False"
+                                      Background="{StaticResource BgInputBrush}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      BorderBrush="{StaticResource TextMutedBrush}"
+                                      SelectionChanged="Clip_Changed"
+                                      ToolTip="Welche Bewegung der Ped abspielt.">
+                                <ComboBoxItem Content="Gehen" Tag="walk" IsSelected="True"/>
+                                <ComboBoxItem Content="Stehen (Idle)" Tag="idle"/>
+                                <ComboBoxItem Content="Rennen" Tag="run"/>
+                            </ComboBox>
+
+                            <TextBlock Text="Beleuchtung / Tageszeit" FontSize="11" Margin="2,12,0,2"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Slider x:Name="TimeOfDaySlider" Minimum="0" Maximum="23.9" Value="12"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="TimeOfDay_Changed"
+                                        ToolTip="Sonnenstand / Tageszeit — ändert Licht &amp; Schatten der Vorschau."/>
+                                <TextBlock x:Name="TimeOfDayLabel" Grid.Column="1" Text="12:00" MinWidth="44"
+                                           TextAlignment="Right" VerticalAlignment="Center" FontSize="11"
+                                           Foreground="{StaticResource TextMutedBrush}"/>
+                            </Grid>
+
+                            <TextBlock Text="Hintergrund" FontSize="11" Margin="2,12,0,2"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <ComboBox x:Name="BackgroundCombo" Margin="0,0,0,2"
+                                      Background="{StaticResource BgInputBrush}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      BorderBrush="{StaticResource TextMutedBrush}"
+                                      SelectionChanged="Background_Changed"
+                                      ToolTip="Hintergrund der 3D-Vorschau.">
+                                <ComboBoxItem Content="Transparent (Marke)" Tag="0" IsSelected="True"/>
+                                <ComboBoxItem Content="Dunkel" Tag="1"/>
+                                <ComboBoxItem Content="Studio (grau)" Tag="2"/>
+                                <ComboBoxItem Content="Blau" Tag="3"/>
+                                <ComboBoxItem Content="Weiß" Tag="4"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ══════════════════════════════════════════
+                     PED PANEL (ped model + component customizer)
+                ══════════════════════════════════════════ -->
+                <ScrollViewer x:Name="PedPanel" Grid.Row="1" Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                    <StackPanel>
+
+                        <!-- Ped-Modell -->
+                        <TextBlock Text="PED-MODELL" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Modell-Name (z. B. mp_m_freemode_01)" FontSize="11"
+                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="60"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="PedModelBox"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             ToolTip="GTA-Ped-Modellname, z. B. a_m_y_beach_01 oder mp_f_freemode_01"
+                                             KeyDown="PedModelBox_KeyDown"/>
+                                    <Button Grid.Column="2" Content="Laden"
+                                            Style="{StaticResource GhostButtonStyle}"
+                                            ToolTip="Ped mit diesem Modell-Namen laden"
+                                            Click="PedModelLoad_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Frisur -->
+                        <TextBlock Text="FRISUR" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorherige Frisur" Click="HairPrev_Click"/>
+                                <TextBlock x:Name="HairLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächste Frisur" Click="HairNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Bart / Maske -->
+                        <TextBlock Text="BART / MASKE" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorheriger Bart / Maske" Click="BeardPrev_Click"/>
+                                <TextBlock x:Name="BeardLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächster Bart / Maske" Click="BeardNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Kopf -->
+                        <TextBlock Text="KOPF-TYP" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorheriger Kopf-Typ" Click="HeadPrev_Click"/>
+                                <TextBlock x:Name="HeadLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächster Kopf-Typ" Click="HeadNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Oberkörper (Unterwäsche/Base) -->
+                        <TextBlock Text="OBERKÖRPER (BASIS)" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorheriger Oberkörper-Typ" Click="UpperPrev_Click"/>
+                                <TextBlock x:Name="UpperLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächster Oberkörper-Typ" Click="UpperNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Unterkörper (Basis) -->
+                        <TextBlock Text="UNTERKÖRPER (BASIS)" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorheriger Unterkörper-Typ" Click="LowerPrev_Click"/>
+                                <TextBlock x:Name="LowerLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächster Unterkörper-Typ" Click="LowerNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Schuhe (Basis) -->
+                        <TextBlock Text="SCHUHE (BASIS)" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
+                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Content="◀" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Vorherige Basis-Schuhe" Click="FeetPrev_Click"/>
+                                <TextBlock x:Name="FeetLabel" Grid.Column="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Text="— nicht geladen —" FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <Button Content="▶" Grid.Column="2" Height="30" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Nächste Basis-Schuhe" Click="FeetNext_Click"/>
+                            </Grid>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ── Status line (immer sichtbar, unten) ── -->
+                <TextBlock x:Name="LoadStatus" Grid.Row="2" Margin="2,10,0,0"
+                           FontSize="11" TextWrapping="Wrap" MinHeight="20"
+                           Foreground="{StaticResource TextMutedBrush}"/>
+            </Grid>
+        </Border>
+
+        <!-- ══════════════════════════════════════════
+             RIGHT: big 3D viewport
+        ══════════════════════════════════════════ -->
+        <Grid Grid.Column="1">
+
+            <!-- This region marks exactly where the borderless render window is overlaid.
+                 Transparent so the chroma-keyed ped shows the app background (GC_BG) behind it. -->
+            <Border x:Name="PreviewHost" Background="Transparent"
+                    Visibility="Collapsed" SizeChanged="RenderRegion_Changed"/>
+
+            <!-- Placeholder before init / when GTA V is missing -->
+            <StackPanel x:Name="PlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="PlaceholderText"
+                           Text="3D-Vorschau startet..."
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                           FontSize="14" Foreground="{StaticResource TextMutedBrush}"/>
+                <Button x:Name="GtaPickButton" Content="GTA V-Ordner wählen" Visibility="Collapsed"
+                        HorizontalAlignment="Center" Margin="0,16,0,0" Height="40" Width="220" Cursor="Hand"
+                        Foreground="White" BorderThickness="0" Background="{StaticResource BrandGradientBrush}"
+                        Click="GtaPick_Click"/>
+            </StackPanel>
+
+            <!-- Loading overlay -->
+            <Border x:Name="LoadingOverlay" Background="#CC0A0A0F"
+                    Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+
+                    <!-- Spinner -->
+                    <Border Width="56" Height="56" CornerRadius="28"
+                            HorizontalAlignment="Center" Margin="0,0,0,20">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#7C3AED" Offset="0"/>
+                                <GradientStop Color="#06B6D4" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock Text="3D" FontSize="18" FontWeight="Black"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+
+                    <TextBlock Text="3D-Vorschau wird initialisiert"
+                               FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,0,0,8"/>
+
+                    <TextBlock x:Name="LoadingStatusText"
+                               Text="GTA-V-Dateien werden geladen …"
+                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,0,0,20"
+                               TextWrapping="Wrap" MaxWidth="300" TextAlignment="Center"/>
+
+                    <!-- Progress bar -->
+                    <Border Width="280" Height="4" CornerRadius="2"
+                            Background="{StaticResource BgCardBrush}">
+                        <Border x:Name="ProgressBar" Height="4" CornerRadius="2"
+                                HorizontalAlignment="Left" Width="0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#7C3AED" Offset="0"/>
+                                    <GradientStop Color="#06B6D4" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Border>
+
+                    <TextBlock x:Name="LoadingHint"
+                               Text="Beim ersten Start kann das 1–2 Minuten dauern."
+                               FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                               HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

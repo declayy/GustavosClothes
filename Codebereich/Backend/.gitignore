@@ -1,0 +1,5 @@
+# NEVER commit or ship the ECDSA signing PRIVATE key. It is the master secret of the whole
+# licensing system — anyone with it can mint valid licences. It belongs ONLY in the Cloudflare
+# Worker secret SIGNING_KEY. Keep your local backup OUTSIDE the shipped "Codebereich" source bundle.
+SIGNING_KEY.private.txt
+*.private.txt

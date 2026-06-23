@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\GustavosClothes.Core\GustavosClothes.Core.csproj" />
+    <ProjectReference Include="..\GustavosClothes.Builder\GustavosClothes.Builder.csproj" />
+    <ProjectReference Include="..\GustavosClothes.License\GustavosClothes.License.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="14.13.1" />
+    <PackageReference Include="MaterialDesignThemes" Version="5.3.2" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <!-- CodeWalker (grzy's modified Library build, net48 binaries) -->
+  <ItemGroup>
+    <Reference Include="CodeWalker">
+      <HintPath>Libs\CodeWalker\CodeWalker.dll</HintPath>
+    </Reference>
+    <Reference Include="CodeWalker.Core">
+      <HintPath>Libs\CodeWalker\CodeWalker.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="CodeWalker.WinForms">
+      <HintPath>Libs\CodeWalker\CodeWalker.WinForms.dll</HintPath>
+    </Reference>
+    <None Include="Libs\CodeWalker\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The native hardened license core (gc_auth.dll) is now EMBEDDED inside GustavosClothes.License
+       (see that project's .csproj) and extracted+loaded at runtime by NativeLicense. That keeps the
+       published build truly single-file (no loose DLL on disk) and means the auth core can't be
+       deleted or swapped. Nothing to copy here anymore. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- App version surfaced by UpdateChecker.CurrentVersion — bump this for every release so the
+         update check compares correctly against the GitHub release tag (vX.Y.Z). -->
+    <Version>1.0.0</Version>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <!-- True single-file: bundle the WPF/Magick native libraries into the exe too (self-extracted
+         at startup), not just the managed assemblies. gc_auth.dll is embedded separately in
+         GustavosClothes.License. The release builder already passes this; pinning it here makes any
+         single-file publish complete and standalone. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Faster JIT warm-up at startup (safe with the obfuscation pipeline; R2R is not, it
+         conflicts with ConfuserEx, so it is intentionally left off). -->
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <!-- Branding assets embedded as WPF resources (pack:// URIs) -->
+  <ItemGroup>
+    <Resource Include="Assets\GC_BG.png" />
+    <Resource Include="Assets\icon.ico" />
+  </ItemGroup>
+
+  <!-- Update token: generated as a code literal from Updater\release.token at build time
+       (ReleaseTokenValue.g.cs) so GustavosCrypt encrypts it in the obfuscated release. No embedded
+       resource — an embedded resource would NOT be encrypted and would leak the token. -->
+
+
+</Project>
