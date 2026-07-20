@@ -29,11 +29,13 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="OutfitModeBtn" Content="Kleidung" Height="36"
+                        <!-- Padding override: the shared styles inset 12px top/bottom, which the fixed
+                             36px height clips (the "g" descender in "Kleidung" was cut off). 6px fits. -->
+                        <Button x:Name="OutfitModeBtn" Content="Kleidung" Height="36" Padding="24,6"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 ToolTip="Kleidungs-Browser und Outfit-Verwaltung"
                                 Click="OutfitMode_Click"/>
-                        <Button x:Name="PedModeBtn" Grid.Column="1" Content="Ped" Height="36"
+                        <Button x:Name="PedModeBtn" Grid.Column="1" Content="Ped" Height="36" Padding="24,6"
                                 Style="{StaticResource GhostButtonStyle}"
                                 ToolTip="Ped-Modell und Komponenten anpassen"
                                 Click="PedMode_Click"/>
@@ -173,7 +175,7 @@
                             <TextBlock Text="ÜBERNEHMEN" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
                             <Button x:Name="AddToBuildButton"
-                                    Content="Als eigenes Item speichern" Margin="0,0,0,14" Height="40"
+                                    Content="Als eigenes Item speichern" Margin="0,0,0,14" Height="40" Padding="24,8"
                                     Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False"
                                     ToolTip="Speichert dieses Teil (mit deinen Textur-Änderungen) als EIGENES neues Item — Neustart-sicher, eigener Ordner — und setzt es auf die Build-Liste. Du wirst nach einem Namen gefragt (basename_X)."
                                     Click="AddToBuild_Click"/>

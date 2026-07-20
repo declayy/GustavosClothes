@@ -34,7 +34,9 @@ public partial class App : Application
 
         // Tear down the 3D preview (CodeWalker form + DirectX render thread) so the process
         // actually exits instead of lingering in the background after the window closes.
-        try { Helpers.PedPreviewHost.Shutdown(); } catch { }
+        // The live form is owned by PreviewPage (PedPreviewHost was a superseded approach whose
+        // Shutdown targeted a singleton that is never created — i.e. a silent no-op).
+        try { Views.Pages.PreviewPage.ShutdownPreview(); } catch { }
         base.OnExit(e);
         // Guarantee termination even if a foreground render/native thread is still alive.
         try { Environment.Exit(e.ApplicationExitCode); } catch { }

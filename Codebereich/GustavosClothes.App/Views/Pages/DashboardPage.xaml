@@ -1,0 +1,99 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.DashboardPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40,34,40,34">
+            <TextBlock FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}">
+                <Run Text="Gustavos"/><Run Text="AssetEditor" Foreground="{StaticResource BrandAccentBrush}"/>
+            </TextBlock>
+            <TextBlock Text="Der All-in-One-Editor für GTA-V-/FiveM-Assets — Kleidung, Texturen, Stickerei und mehr."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+
+            <TextBlock Text="SCHNELLSTART" FontSize="10" FontWeight="SemiBold" Margin="2,30,0,12"
+                       Foreground="{StaticResource TextMutedBrush}"/>
+
+            <WrapPanel x:Name="QuickStartPanel">
+                <!-- card template repeated -->
+                <Border Tag="drawables" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,16">
+                        <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <TextBlock Text="Bibliothek" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
+                        <TextBlock Text="Teile laden, importieren, verwalten" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Tag="preview" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,16">
+                        <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <TextBlock Text="Anprobe" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
+                        <TextBlock Text="Teile am 3D-Ped ansehen &amp; anziehen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Tag="texeditor" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,16">
+                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <TextBlock Text="Textur-Editor" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
+                        <TextBlock Text="Decals/Logos auf Texturen legen &amp; stylen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Tag="embroidery" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,16">
+                        <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <TextBlock Text="Stickerei" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
+                        <TextBlock Text="Bild → Strickoptik-Patch" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Tag="build" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,16">
+                        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <TextBlock Text="Build &amp; Export" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
+                        <TextBlock Text="Server-Resource + Framework-Config bauen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <TextBlock Text="AUF EINEN BLICK" FontSize="10" FontWeight="SemiBold" Margin="2,26,0,12"
+                       Foreground="{StaticResource TextMutedBrush}"/>
+
+            <WrapPanel x:Name="StatsPanel">
+                <Border Width="250" Height="96" Margin="0,0,14,14" CornerRadius="14"
+                        Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                    <StackPanel Margin="18,14" VerticalAlignment="Center">
+                        <TextBlock Text="TEILE IM PROJEKT" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock x:Name="StatAssets" Text="—" FontSize="26" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Width="250" Height="96" Margin="0,0,14,14" CornerRadius="14"
+                        Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                    <StackPanel Margin="18,14" VerticalAlignment="Center">
+                        <TextBlock Text="LIZENZ" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock x:Name="StatLicense" Text="—" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource BrandAccentBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="StatLicenseUser" Text="" FontSize="11"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+                <Border Tag="settings" Width="250" Height="96" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
+                        MouseLeftButtonUp="Card_Click">
+                    <StackPanel Margin="18,14" VerticalAlignment="Center">
+                        <TextBlock Text="GTA V-ORDNER" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock x:Name="StatGta" Text="—" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="StatGtaHint" Text="" FontSize="11"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

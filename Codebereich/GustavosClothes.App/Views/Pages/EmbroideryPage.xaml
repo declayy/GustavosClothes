@@ -1,0 +1,162 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.EmbroideryPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}">
+
+    <Grid Margin="28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Stickerei-Studio" FontSize="22" FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Bottom" Margin="14,0,0,3"
+                           FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"/>
+            </StackPanel>
+            <TextBlock Text="Bild wählen → Strickoptik generieren → als GTA-Textur (.ytd) exportieren."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="390"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ── Preview ── -->
+            <Border Grid.Column="0" CornerRadius="14" Background="{StaticResource BgCardBrush}" Margin="0,0,16,0"
+                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- top bar: source + view toggle -->
+                    <Grid Grid.Row="0" Margin="14,12">
+                        <TextBlock x:Name="SourceNameText" Text="Kein Bild gewählt" VerticalAlignment="Center"
+                                   FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="360" HorizontalAlignment="Left"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="ViewFabricBtn" Content="Auf Stoff" Height="30" Padding="14,0"
+                                    Style="{StaticResource PrimaryButtonStyle}" Click="ShowFabric_Click"/>
+                            <Button x:Name="ViewDiffuseBtn" Content="Diffuse" Height="30" Padding="14,0" Margin="6,0,0,0"
+                                    Style="{StaticResource GhostButtonStyle}" Click="ShowDiffuse_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="1" Margin="14,0,14,14" CornerRadius="10" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True"
+                            BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
+                        <Grid>
+                            <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        MaxWidth="340">
+                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="46"
+                                           HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" Opacity="0.55"/>
+                                <TextBlock Text="Bereit zum Sticken" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,0"
+                                           HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock Text="Wähle rechts ein Bild und klicke „Generieren“, um deinen Strickoptik-Patch zu erzeugen."
+                                           FontSize="12.5" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                                           Foreground="{StaticResource TextMutedBrush}"/>
+                            </StackPanel>
+                            <Image x:Name="PreviewImage" Stretch="Uniform" Margin="16"
+                                   RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ── Controls ── -->
+            <Border Grid.Column="1" CornerRadius="14" Background="{StaticResource BgCardBrush}"
+                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,16">
+                    <StackPanel>
+                        <Button Content="🖼  Bild wählen" Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Stretch" Click="PickImage_Click"/>
+
+                        <TextBlock Text="VORLAGE" FontSize="10" FontWeight="SemiBold" Margin="2,18,0,7"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <ComboBox x:Name="PresetCombo" Background="{StaticResource BgInputBrush}"
+                                  Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource TextMutedBrush}"/>
+
+                        <TextBlock Text="STICH-STIL" FontSize="10" FontWeight="SemiBold" Margin="2,14,0,7"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <ComboBox x:Name="StyleCombo" Background="{StaticResource BgInputBrush}"
+                                  Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource TextMutedBrush}"/>
+
+                        <Grid Margin="0,14,0,0">
+                            <TextBlock Text="STICH-DICHTE" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="ScaleValueText" Text="3.5" FontSize="10.5" HorizontalAlignment="Right"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Grid>
+                        <Slider x:Name="ScaleSlider" Minimum="1.5" Maximum="6" Value="3.5" TickFrequency="0.5"
+                                Margin="0,4,0,0" ValueChanged="ScaleSlider_Changed"/>
+
+                        <TextBlock Text="STOFF-FARBE (VORSCHAU)" FontSize="10" FontWeight="SemiBold" Margin="2,12,0,7"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <ComboBox x:Name="FabricCombo" Background="{StaticResource BgInputBrush}"
+                                  Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource TextMutedBrush}">
+                            <ComboBoxItem Content="Navy" IsSelected="True"/>
+                            <ComboBoxItem Content="Schwarz"/>
+                            <ComboBoxItem Content="Weiß"/>
+                            <ComboBoxItem Content="Grau"/>
+                            <ComboBoxItem Content="Rot"/>
+                        </ComboBox>
+
+                        <CheckBox x:Name="BorderCheck" Content="Satin-Rand" IsChecked="True" Margin="0,14,0,0"
+                                  Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <CheckBox x:Name="BorderWhiteCheck" Content="Rand weiß (sonst Auto)" IsChecked="True" Margin="20,6,0,0"
+                                  Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <CheckBox x:Name="BgRemoveCheck" Content="Hintergrund automatisch entfernen" IsChecked="True" Margin="0,8,0,0"
+                                  Foreground="{StaticResource TextSecondaryBrush}"/>
+
+                        <Button x:Name="GenerateBtn" Content="✦  Generieren" Margin="0,20,0,0"
+                                Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Stretch"
+                                IsEnabled="False" Click="Generate_Click"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="2,20,0,7">
+                            <TextBlock Text="ERKANNTE FÄDEN" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="— Rauheit &amp; Metallic pro Faden, dann neu generieren" FontSize="10"
+                                       Foreground="{StaticResource TextMutedBrush}" Opacity="0.7" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ItemsControl x:Name="ThreadsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="11,9" Margin="0,0,0,7"
+                                            BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="18" Height="18" CornerRadius="5" Background="{Binding Brush}"
+                                                        BorderBrush="#33FFFFFF" BorderThickness="1"/>
+                                                <TextBlock Text="{Binding Hex}" Margin="9,0,0,0" VerticalAlignment="Center"
+                                                           FontSize="12" FontFamily="Consolas" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock Text="Rauheit" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0"/>
+                                            <Slider Minimum="0" Maximum="1" Value="{Binding Spec.Roughness, Mode=TwoWay}" TickFrequency="0.05"/>
+                                            <TextBlock Text="Metallic" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                            <Slider Minimum="0" Maximum="1" Value="{Binding Spec.Metallic, Mode=TwoWay}" TickFrequency="0.05"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Height="1" Background="{StaticResource TextMutedBrush}" Opacity="0.25" Margin="0,10"/>
+
+                        <Button x:Name="ExportYtdBtn" Content="⬇  Als GTA-Textur (.ytd) exportieren" Margin="0,2,0,0"
+                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                IsEnabled="False" Click="ExportYtd_Click"/>
+                        <Button x:Name="ExportPngBtn" Content="⬇  Diffuse als PNG speichern" Margin="0,7,0,0"
+                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                IsEnabled="False" Click="ExportPng_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

@@ -271,6 +271,30 @@ public static class ArchiveService
         }
     }
 
+    /// <summary>Remove all CUSTOM/user items (pack imports + edited items) + their files so the user
+    /// can cleanly RE-import a pack without piling up duplicate slots — while keeping the slow standard
+    /// GTA extraction intact (the mirror of <see cref="ClearStandard"/>).</summary>
+    public static void ClearCustom()
+    {
+        lock (_gate)
+        {
+            foreach (var dir in new[] { CustomDir, ItemsDir })
+            {
+                try
+                {
+                    if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+                    Directory.CreateDirectory(dir);
+                }
+                catch { }
+            }
+            // IsUserItemPath covers both the flat CustomDir imports and the items/<name>/ edited items;
+            // the legacy IsCustom flag is also honoured so nothing user-made survives.
+            Entries.RemoveAll(e => e.IsCustom || IsUserItemPath(e.Ydd));
+            _index = null;   // bulk removal → rebuild the index lazily on next access
+            Save();
+        }
+    }
+
     /// <summary>
     /// FULL reset: deletes the entire archive (standard + custom + user items + manifest + schema)
     /// so the next "Load GTA V" rebuilds everything from scratch. Irreversible — custom items and

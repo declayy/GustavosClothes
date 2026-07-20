@@ -88,7 +88,7 @@
                     <TextBlock FontSize="42" FontWeight="Black" Foreground="White"
                                LineHeight="48">
                         <Run Text="Gustavos"/>
-                        <Run Text="Clothes" Foreground="{StaticResource BrandAccentBrush}"/>
+                        <Run Text="AssetEditor" Foreground="{StaticResource BrandAccentBrush}"/>
                     </TextBlock>
 
                     <Border Width="60" Height="3" HorizontalAlignment="Left" Margin="0,10,0,16"
@@ -101,7 +101,7 @@
                         </Border.Background>
                     </Border>
 
-                    <TextBlock Text="Das All-in-One-Tool für GTA-V-Kleidung."
+                    <TextBlock Text="Der All-in-One-Editor für GTA-V-/FiveM-Assets."
                                FontSize="16" Foreground="{StaticResource TextSecondaryBrush}"
                                Margin="0,0,0,32"/>
 

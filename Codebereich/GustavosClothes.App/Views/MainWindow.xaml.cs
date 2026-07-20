@@ -29,10 +29,14 @@ public partial class MainWindow : Window
 
         _navButtons = new()
         {
-            ["preview"]   = NavPreview,
-            ["drawables"] = NavDrawables,
-            ["build"]     = NavBuild,
-            ["settings"]  = NavSettings,
+            ["dashboard"]  = NavDashboard,
+            ["drawables"]  = NavDrawables,
+            ["preview"]    = NavPreview,
+            ["texeditor"]  = NavTexEditor,
+            ["embroidery"] = NavEmbroidery,
+            ["tattoo"]     = NavTattoo,
+            ["build"]      = NavBuild,
+            ["settings"]   = NavSettings,
         };
 
         Helpers.ToastService.Host = ToastHost;   // enable in-app toast notifications
@@ -65,7 +69,7 @@ public partial class MainWindow : Window
         // Crash recovery: if an autosave exists that's newer than the last saved project, offer it.
         TryOfferAutosaveRecovery();
 
-        NavigateTo("preview");
+        NavigateTo("dashboard");
 
         // Auto-save every 2 minutes: to the project file if it has one, else to the recovery slot.
         var autosave = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
@@ -179,9 +183,6 @@ public partial class MainWindow : Window
                 MessageBoxButton.OKCancel, MessageBoxImage.Error);
         }
     }
-
-    private void BackgroundImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
-        => BackgroundImage.Visibility = System.Windows.Visibility.Collapsed;
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -375,6 +376,9 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(() => UpdateChecker.ApplyAndRestart(path));
     }
 
+    /// <summary>Navigate the shell from anywhere (e.g. the Dashboard quick-start cards).</summary>
+    public void GoTo(string tag) => NavigateTo(tag);
+
     private void NavigateTo(string tag)
     {
         _activePage = tag;
@@ -382,8 +386,8 @@ public partial class MainWindow : Window
         foreach (var (key, btn) in _navButtons)
         {
             btn.Style = key == tag
-                ? (Style)FindResource("NavRailActiveStyle")
-                : (Style)FindResource("NavRailStyle");
+                ? (Style)FindResource("NavItemActiveStyle")
+                : (Style)FindResource("NavItemStyle");
         }
 
         // All pages are cached (incl. the 3D preview, which now re-shows its singleton render
@@ -394,10 +398,12 @@ public partial class MainWindow : Window
         {
             page = tag switch
             {
-                "project"   => new Pages.ProjectPage(),
+                "dashboard" => new Pages.DashboardPage(),
                 "drawables" => new Pages.DrawablesPage(),
-                "textures"  => new Pages.TexturesPage(),
                 "preview"   => new Pages.PreviewPage(),
+                "embroidery"=> new Pages.EmbroideryPage(),
+                "tattoo"    => new Pages.TattooPage(),
+                "texeditor" => new Pages.TextureEditorPage(),
                 "build"     => new Pages.BuildPage(),
                 "settings"  => new Pages.SettingsPage(),
                 _ => null

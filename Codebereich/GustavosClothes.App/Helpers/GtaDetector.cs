@@ -57,7 +57,7 @@ public static class GtaDetector
             if (IsValid(path))
                 return Save(path);
 
-        // 5. Scan all drive roots
+        // 7. Scan all drive roots
         foreach (var drive in DriveInfo.GetDrives()
             .Where(d => d.DriveType == DriveType.Fixed))
         {
@@ -85,7 +85,9 @@ public static class GtaDetector
             var key = Registry.LocalMachine.OpenSubKey(
                 @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 271590");
             var path = key?.GetValue("InstallLocation") as string;
-            if (!string.IsNullOrEmpty(path)) return path;
+            // Only trust the uninstall path if it still exists — otherwise a STALE entry (game
+            // moved to another library) would short-circuit the reliable libraryfolders.vdf scan.
+            if (!string.IsNullOrEmpty(path) && IsValid(path)) return path;
 
             // Also check Steam library folders via libraryfolders.vdf
             var steamKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")

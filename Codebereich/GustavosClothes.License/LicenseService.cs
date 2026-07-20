@@ -35,7 +35,10 @@ public class LicenseService
         // HWID + the online server check, in native code that can't be patched in IL. There is NO
         // managed validation path to fall back to (deleting the DLL must NOT downgrade to a patchable
         // C# check). If the native core is missing/blocked, validation FAILS — a tampered or
-        // incomplete install is never granted a licence. (Online-only: unreachable server = not valid.)
+        // incomplete install is never granted a licence. NOTE: "fail-closed" refers to a MISSING/broken
+        // native core, NOT to a network blip — when the server is merely unreachable the native core
+        // verifies the previously-issued signed token offline (signature + HWID + grace window) and
+        // returns isValid with isOffline=1, so paying customers aren't locked out by a transient outage.
         var native = await Task.Run(() => NativeLicense.Validate(licenseKey, cachedToken, _apiBase, _product));
         if (native != null) { _cached = native; return native; }
 

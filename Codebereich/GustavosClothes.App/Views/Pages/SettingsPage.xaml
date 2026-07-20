@@ -1,18 +1,18 @@
 <Page x:Class="GustavosClothes.App.Views.Pages.SettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="#E60A0A0F">
+      Background="{StaticResource PageBackgroundBrush}">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,28">
 
             <TextBlock Text="Einstellungen" FontSize="22" FontWeight="Bold"
                        Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-            <TextBlock Text="GustavosClothes nach deinen Wünschen einrichten."
+            <TextBlock Text="GustavosAssetEditor nach deinen Wünschen einrichten."
                        FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,28"/>
 
             <!-- General -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
+            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
                     Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Allgemein" FontSize="15" FontWeight="SemiBold"
@@ -30,7 +30,7 @@
             </Border>
 
             <!-- GTA V Folder -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
+            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
                     Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="GTA-V-Installation" FontSize="15" FontWeight="SemiBold"
@@ -52,7 +52,7 @@
             </Border>
 
             <!-- License -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
+            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
                     Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Lizenz" FontSize="15" FontWeight="SemiBold"
@@ -70,16 +70,16 @@
             </Border>
 
             <!-- About -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
+            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
                     Margin="0,0,0,24">
                 <StackPanel>
                     <TextBlock Text="Über" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12"/>
                     <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}">
-                        <Run Text="GustavosClothes" FontWeight="Bold"/>
+                        <Run Text="GustavosAssetEditor" FontWeight="Bold"/>
                         <Run Text="v1.0.0"/>
                     </TextBlock>
-                    <TextBlock Text="Das ultimative GTA-V-Kleidungstool für FiveM, alt:V und RageMP."
+                    <TextBlock Text="Der All-in-One-Editor für GTA-V-/FiveM-Assets — Kleidung, Texturen, Stickerei &amp; mehr."
                                FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,12"/>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="📂 App-Daten" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"

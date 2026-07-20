@@ -1,0 +1,128 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.TattooPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}">
+
+    <Grid Margin="28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Tattoo-Studio" FontSize="22" FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Bottom" Margin="14,0,0,3"
+                           FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"/>
+            </StackPanel>
+            <TextBlock Text="Tattoo-Design auf eine Körper-Basis legen (Ink-Overlay) und als GTA-Textur (.ytd) exportieren."
+                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="390"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" CornerRadius="14" Background="{StaticResource BgCardBrush}" Margin="0,0,16,0"
+                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <Border Margin="16" CornerRadius="10" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True"
+                        BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
+                    <Grid>
+                        <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    MaxWidth="340">
+                            <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="46"
+                                       HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" Opacity="0.55"/>
+                            <TextBlock Text="Haut bereit" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,0"
+                                       HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock Text="Hautton wählen und „＋ Tattoo hinzufügen“ klicken, um dein erstes Tattoo zu platzieren."
+                                       FontSize="12.5" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                        <Image x:Name="PreviewImage" Stretch="Uniform" Margin="18"
+                               RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+            </Border>
+
+            <Border Grid.Column="1" CornerRadius="14" Background="{StaticResource BgCardBrush}"
+                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,16">
+                    <StackPanel>
+                        <TextBlock Text="KÖRPER-BASIS" FontSize="10" FontWeight="SemiBold" Margin="2,0,0,7"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <ComboBox x:Name="SkinCombo" SelectionChanged="Skin_Changed">
+                            <ComboBoxItem Content="Haut – hell" IsSelected="True"/>
+                            <ComboBoxItem Content="Haut – mittel"/>
+                            <ComboBoxItem Content="Haut – dunkel"/>
+                        </ComboBox>
+                        <Button Content="🖼  Körper-Basis laden (Ped-Diffuse)" Style="{StaticResource GhostButtonStyle}"
+                                HorizontalAlignment="Stretch" Margin="0,7,0,0" Click="LoadBase_Click"/>
+
+                        <TextBlock Text="TATTOOS" FontSize="10" FontWeight="SemiBold" Margin="2,16,0,7"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <Button Content="＋ Tattoo hinzufügen" Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Stretch" Click="AddTattoo_Click"/>
+                        <ListBox x:Name="LayersList" Height="110" Margin="0,8,0,0"
+                                 Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
+                                 BorderThickness="1" Foreground="{StaticResource TextPrimaryBrush}"
+                                 DisplayMemberPath="Name" SelectionChanged="LayersList_SelectionChanged"/>
+                        <Button x:Name="RemoveLayerBtn" Content="🗑 Tattoo entfernen" Style="{StaticResource GhostButtonStyle}"
+                                HorizontalAlignment="Stretch" Margin="0,7,0,0" IsEnabled="False" Click="RemoveLayer_Click"/>
+
+                        <Border x:Name="PropPanel" IsEnabled="False" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="PLATZIERUNG" FontSize="10" FontWeight="SemiBold" Margin="2,0,0,7"
+                                           Foreground="{StaticResource TextMutedBrush}"/>
+                                <DockPanel>
+                                    <TextBlock Text="Position X" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="PosXVal" Text="0" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="PosXSlider" Minimum="0" Maximum="1024" ValueChanged="LayerProp_Changed"/>
+                                <DockPanel>
+                                    <TextBlock Text="Position Y" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="PosYVal" Text="0" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="PosYSlider" Minimum="0" Maximum="1024" ValueChanged="LayerProp_Changed"/>
+                                <DockPanel>
+                                    <TextBlock Text="Größe" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="ScaleVal" Text="100 %" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="ScaleSlider" Minimum="0.05" Maximum="2" Value="1" ValueChanged="LayerProp_Changed"/>
+                                <DockPanel>
+                                    <TextBlock Text="Rotation" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="RotVal" Text="0°" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="RotSlider" Minimum="-180" Maximum="180" Value="0" ValueChanged="LayerProp_Changed"/>
+                                <DockPanel>
+                                    <TextBlock Text="Deckkraft" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="OpacityVal" Text="90 %" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DockPanel>
+                                <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="0.9" ValueChanged="LayerProp_Changed"/>
+
+                                <TextBlock Text="Ink-Modus" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,4"/>
+                                <ComboBox x:Name="BlendCombo" SelectionChanged="Blend_Changed"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Height="1" Background="{StaticResource TextMutedBrush}" Opacity="0.25" Margin="0,14"/>
+
+                        <Button x:Name="ExportYtdBtn" Content="⬇  Als GTA-Textur (.ytd) exportieren"
+                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                IsEnabled="False" Click="ExportYtd_Click"/>
+                        <Button x:Name="ExportPngBtn" Content="⬇  Als PNG speichern" Margin="0,7,0,0"
+                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                IsEnabled="False" Click="ExportPng_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

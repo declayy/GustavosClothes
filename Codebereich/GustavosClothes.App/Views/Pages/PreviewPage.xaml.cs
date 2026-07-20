@@ -32,6 +32,25 @@ public partial class PreviewPage : Page
     private bool _gtaFolderSet;
     private bool _pageLoaded;
 
+    /// <summary>
+    /// Closes and disposes the singleton preview form (and its DirectX render loop) on app exit.
+    /// The real form lives HERE (not in the superseded PedPreviewHost), so App.OnExit must call
+    /// this to tear the CodeWalker/DX render thread down gracefully before the process exits.
+    /// </summary>
+    public static void ShutdownPreview()
+    {
+        var f = s_pedsForm;
+        s_pedsForm = null;
+        if (f is null || f.IsDisposed) return;
+        try
+        {
+            if (f.InvokeRequired)
+                f.Invoke(new Action(() => { try { f.Close(); f.Dispose(); } catch { } }));
+            else { f.Close(); f.Dispose(); }
+        }
+        catch { }
+    }
+
     public PreviewPage()
     {
         InitializeComponent();
@@ -1249,6 +1268,29 @@ public partial class PreviewPage : Page
     // The texture variant (a/b/c…) actually worn per type — captured so an outfit remembers and
     // builds ONLY the chosen colour, not every variant of the item.
     private static readonly Dictionary<DrawableType, int> s_wornVariant = new();
+
+    /// <summary>
+    /// The texture file the user is CURRENTLY wearing for the given drawable path, or null if that
+    /// drawable isn't on the ped right now. The build consults this so "what's on the ped is what
+    /// builds" — it wins over any older per-item pin (a build-list entry added while a different
+    /// colour was selected, or added before texture-pins existed, would otherwise ship the stale/first
+    /// variant → the "I wore variant T but variant A was built" bug).
+    /// </summary>
+    internal static string? WornTexturePathFor(string filePath)
+    {
+        if (string.IsNullOrEmpty(filePath)) return null;
+        foreach (var kv in s_wornDrawable)
+        {
+            if (!string.Equals(kv.Value.FilePath, filePath, StringComparison.OrdinalIgnoreCase)) continue;
+            int vi = s_wornVariant.TryGetValue(kv.Key, out var v) ? v : 0;
+            if (vi >= 0 && vi < kv.Value.Textures.Count)
+            {
+                var p = kv.Value.Textures[vi].FilePath;
+                return string.IsNullOrEmpty(p) ? null : p;
+            }
+        }
+        return null;
+    }
 
     public class WornRow { public string Text { get; set; } = ""; public DrawableType Type { get; set; } }
 

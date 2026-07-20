@@ -10,13 +10,16 @@ public static class AltVManifestWriter
     public static void Write(string resourceDir, ClothProject project, string addonName)
     {
         var name = addonName;
+        // resource.cfg is line-based (key: value) — a newline in the user's author name would inject
+        // extra lines and corrupt the file, so fold any newline to a space.
+        var author = (project.Author ?? "").Replace("\r", " ").Replace("\n", " ");
 
         var lines = new[]
         {
             $"type: dlc",
             $"main: stream.cfg",
             $"name: {name}",
-            $"author: {project.Author}",
+            $"author: {author}",
             $"version: 1.0.0",
             $"# Built with GustavosClothes"
         };

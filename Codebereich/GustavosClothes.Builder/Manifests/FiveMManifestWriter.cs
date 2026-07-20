@@ -169,5 +169,9 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
         return result.Trim('_');
     }
 
-    private static string EscapeLua(string s) => s.Replace("'", "\\'");
+    // Single-quoted Lua string body for the fxmanifest. Backslash first (don't double-escape our own
+    // escapes), then the apostrophe, then fold newlines to a space — a raw backslash or newline in the
+    // author/description would break the line and stop the whole resource from loading.
+    private static string EscapeLua(string s)
+        => (s ?? "").Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
 }

@@ -81,7 +81,9 @@ public static class TextureOptimizer
                 if (needResize)
                     img.Resize(new MagickGeometry((uint)tw, (uint)th) { IgnoreAspectRatio = true });
 
-                int mips = Math.Max(1, (int)Math.Log(Math.Min(tw, th), 2) - 1);
+                // Exact integer log2 — floating-point Math.Log(pow2, 2) can land just under the
+                // integer and silently drop a mip level (same hardening as PhotoshopBridge).
+                int mips = Math.Max(1, System.Numerics.BitOperations.Log2((uint)Math.Min(tw, th)) - 1);
 
                 img.Format = MagickFormat.Dds;
                 img.Settings.SetDefine(MagickFormat.Dds, "compression", comp);

@@ -324,7 +324,9 @@ public class PhotoshopBridge : IDisposable
             if (w != img.Width || h != img.Height)
                 img.Resize(new MagickGeometry(w, h) { IgnoreAspectRatio = true });
 
-            int mips = Math.Max(1, (int)Math.Log(Math.Min(w, h), 2) - 1);
+            // Exact integer log2 — floating-point Math.Log(pow2, 2) is not guaranteed to land on
+            // the integer (a known DDS-tooling footgun that silently drops a mip level).
+            int mips = Math.Max(1, System.Numerics.BitOperations.Log2(Math.Min(w, h)) - 1);
 
             img.Format = MagickFormat.Dds;
             img.Settings.SetDefine(MagickFormat.Dds, "compression", "dxt5");

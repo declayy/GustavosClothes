@@ -7,7 +7,7 @@ namespace GustavosClothes.Core.Models;
 
 public class ClothProject : INotifyPropertyChanged
 {
-    private string _name = "New Project";
+    private string _name = "Neues Projekt";
     private string _author = string.Empty;
     private string? _filePath;
 

@@ -7,6 +7,7 @@ using GustavosClothes.App.Helpers;
 using GustavosClothes.App.Settings;
 using GustavosClothes.Builder;
 using GustavosClothes.Core.Models;
+using GustavosAssetEditor.Studios.Framework;
 
 namespace GustavosClothes.App.Views.Pages;
 
@@ -96,6 +97,20 @@ public partial class BuildPage : Page, IRefreshablePage
     private static ClothDrawable ReduceToChosenVariant(ClothDrawable d)
     {
         if (_buildAllVariants) return d;         // user opted into all colourways
+
+        // 0) HIGHEST PRIORITY — what's CURRENTLY WORN on the ped. This is what the user sees and
+        //    expects to build; it wins over any older per-item pin (a build-list entry added while a
+        //    different colour was selected — or before texture-pins existed — would otherwise ship the
+        //    stale/first variant: the "wore variant T, variant A got built" bug).
+        var wornTex = PreviewPage.WornTexturePathFor(d.FilePath);
+        if (!string.IsNullOrEmpty(wornTex)
+            && (d.Textures.Any(t => string.Equals(t.FilePath, wornTex, StringComparison.OrdinalIgnoreCase))
+                || System.IO.File.Exists(wornTex)))
+        {
+            var cw = CloneShell(d);
+            cw.Textures.Add(new ClothTexture { FilePath = wornTex, Index = 0 });
+            return cw;
+        }
 
         // 1) Exact texture the user chose (by path).
         if (AppState.BuildVariantTex.TryGetValue(d.FilePath, out var texPath) && !string.IsNullOrEmpty(texPath))
@@ -482,6 +497,20 @@ public partial class BuildPage : Page, IRefreshablePage
 
         if (result.Success)
         {
+            // Framework "last mile": drop a ready-to-use store.lua / catalog.sql / manifest.json next
+            // to the pack so the built items wire straight into illenium/qb/esx. Never fails the build.
+            if (FrameworkExportCheck.IsChecked == true)
+            {
+                try
+                {
+                    // Only ADDON items are new shop entries; replace items override existing vanilla
+                    // slots and don't belong in a catalog.
+                    ExportFrameworkConfig(addonChosen, System.IO.Path.Combine(OutputPathBox.Text, "framework"));
+                    BuildLog.Text += $"Framework-Config exportiert ({addonChosen.Count} Einträge) → framework/\n";
+                }
+                catch (Exception fx) { BuildLog.Text += "[WARN] Framework-Export: " + fx.Message + "\n"; }
+            }
+
             int deployed = 0;
             if (DeployCheck.IsChecked == true && !string.IsNullOrEmpty(DeployPathBox.Text))
                 deployed = DeployBuilt(OutputPathBox.Text, DeployPathBox.Text, result);
@@ -513,6 +542,12 @@ public partial class BuildPage : Page, IRefreshablePage
         }
         catch { return false; }
     }
+
+    // Write store.lua + catalog.sql + manifest.json for the built items. The per-(sex,component)
+    // renumbering that maps each item to its real in-game slot lives in ClothFrameworkMapper —
+    // the single source of truth — so this and the batch/studio paths can never diverge.
+    private static void ExportFrameworkConfig(List<ClothDrawable> items, string outDir)
+        => ClothFrameworkMapper.ExportAll(items, outDir);
 
     // Copy each freshly-built addon folder into the test server's resources/[local].
     private int DeployBuilt(string outputDir, string targetLocal, BuildResult result)

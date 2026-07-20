@@ -4,7 +4,7 @@
       xmlns:sys="clr-namespace:System;assembly=mscorlib"
       xmlns:models="clr-namespace:GustavosClothes.Core.Models;assembly=GustavosClothes.Core"
       xmlns:conv="clr-namespace:GustavosClothes.App.Converters"
-      Background="#E60A0A0F">
+      Background="{StaticResource PageBackgroundBrush}">
 
     <Page.Resources>
         <conv:DrawableTypeLabelConverter x:Key="TypeLabel"/>
@@ -22,7 +22,7 @@
         </ObjectDataProvider>
     </Page.Resources>
 
-    <Grid Margin="32,26">
+    <Grid Margin="32,28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -48,8 +48,11 @@
                     Style="{StaticResource PrimaryButtonStyle}" Click="LoadGtaMale_Click"/>
             <Button x:Name="LoadGtaFemaleBtn" Content="GTA V laden — Frauen"
                     Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="LoadGtaFemale_Click"/>
+            <Button x:Name="ResetCustomBtn" Content="♻  Eigene Items zurücksetzen"
+                    Style="{StaticResource GhostButtonStyle}" Margin="20,0,0,0" Click="ResetCustom_Click"
+                    ToolTip="Löscht NUR die importierten Packs / bearbeiteten Items (Standard bleibt) — um ein Pack sauber neu zu importieren, ohne Dubletten."/>
             <Button x:Name="ResetArchiveBtn" Content="♻  Archiv zurücksetzen"
-                    Style="{StaticResource GhostButtonStyle}" Margin="20,0,0,0" Click="ResetArchive_Click"
+                    Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0" Click="ResetArchive_Click"
                     ToolTip="Löscht das komplette Archiv (Standard + eigene Items) und baut es beim nächsten „GTA V laden&quot; neu auf — z. B. wenn Teile nicht richtig geladen wurden."/>
             <TextBlock x:Name="LoadingText" Text="Lädt …"
                        Foreground="{StaticResource BrandAccentBrush}"
@@ -103,10 +106,16 @@
         <Border Grid.Row="3" CornerRadius="10" Background="{StaticResource BgCardBrush}"
                 ClipToBounds="True">
             <Grid>
-                <TextBlock x:Name="EmptyHint"
-                           Text="Noch keine Teile. Lade oben GTA-V-Teile oder importiere eigene .ydd-Dateien."
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="13" Foreground="{StaticResource TextMutedBrush}"/>
+                <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="360">
+                    <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="46"
+                               HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" Opacity="0.55"/>
+                    <TextBlock Text="Bibliothek noch leer" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,0"
+                               HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Lade oben GTA-V-Teile oder importiere eigene .ydd-Dateien, um deine Bibliothek zu füllen."
+                               FontSize="12.5" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMutedBrush}"/>
+                </StackPanel>
 
                 <ListView x:Name="DrawablesList" Background="Transparent"
                           BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
@@ -139,7 +148,7 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Geschlecht" Width="90">
+                            <GridViewColumn Header="Geschlecht" Width="108">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <ComboBox ItemsSource="{Binding Source={StaticResource ClothSexValues}}"
@@ -151,7 +160,7 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="High Heels" Width="80">
+                            <GridViewColumn Header="Heels" Width="64">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox IsChecked="{Binding IsHighHeel, Mode=TwoWay}"
@@ -159,7 +168,7 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Texturen" Width="80"
+                            <GridViewColumn Header="Texturen" Width="88"
                                             DisplayMemberBinding="{Binding Textures.Count}"/>
                             <GridViewColumn Header="Datei" Width="300"
                                             DisplayMemberBinding="{Binding FileName}"/>

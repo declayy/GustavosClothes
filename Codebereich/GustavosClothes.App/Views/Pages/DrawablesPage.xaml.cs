@@ -406,6 +406,33 @@ public partial class DrawablesPage : Page, IRefreshablePage
                         "um es neu aufzubauen.", "Erledigt", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    private void ResetCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var r = MessageBox.Show(
+            "Nur die EIGENEN Items zurücksetzen?\n\n" +
+            "Alle importierten Packs und bearbeiteten Items werden gelöscht — die geladenen " +
+            "GTA-V-Standardteile bleiben erhalten. Praktisch, um ein Pack sauber NEU zu importieren " +
+            "(ohne doppelte Einträge).\n\nFortfahren?",
+            "Eigene Items zurücksetzen", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (r != MessageBoxResult.Yes) return;
+
+        ArchiveService.ClearCustom();
+
+        // Drop only the user items from the in-memory project; the standard ones stay shown.
+        // ObservableCollection has no RemoveAll → iterate backwards and remove in place.
+        var p = ProjectState.Current;
+        if (p != null)
+        {
+            foreach (var col in new[] { p.MaleDrawables, p.FemaleDrawables })
+                for (int i = col.Count - 1; i >= 0; i--)
+                    if (ArchiveService.IsUserItemPath(col[i].FilePath)) col.RemoveAt(i);
+        }
+        RefreshList();
+
+        MessageBox.Show("Eigene Items zurückgesetzt. Du kannst dein Pack jetzt sauber neu importieren.",
+                        "Erledigt", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private async void LoadGtaMale_Click(object sender, RoutedEventArgs e)
         => await LoadGtaDrawables(ClothSex.Male);
 
