@@ -36,7 +36,9 @@ $payload = @{
     tier  = $Tier
     count = $Count
 }
-if (-not [string]::IsNullOrEmpty($Username))  { $payload.username  = $Username }
+# username immer mitschicken: die Spalte ist in Supabase NOT NULL. Fehlte sie im
+# Payload, wies Postgres die Zeile ab und der Worker meldete nur "Failed to create".
+$payload.username = if ([string]::IsNullOrEmpty($Username)) { "unbenannt" } else { $Username }
 if (-not [string]::IsNullOrEmpty($ExpiresAt)) { $payload.expiresAt = $ExpiresAt }
 
 try {

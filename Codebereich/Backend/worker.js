@@ -220,10 +220,18 @@ async function handleCreate(request, env) {
     rows.push(row);
   }
 
-  const inserted = await supabaseFetch(env, "rest/v1/licenses", "POST", rows);
+  const err = {};
+  const inserted = await supabaseFetch(env, "rest/v1/licenses", "POST", rows, err);
 
   if (!inserted) {
-    return json({ error: "Failed to create license(s)." }, 500);
+    // Der Endpunkt ist bereits durch X-Admin-Secret geschuetzt, der Text geht also
+    // nur an dich. Ohne ihn ist die Fehlersuche Raten.
+    return json({
+      error: "Failed to create license(s).",
+      detail: err.text ?? "kein Fehlertext von Supabase",
+      hint: "Haeufigste Ursachen: 'username' ist NOT NULL und fehlte, oder die Spalte "
+          + "'product' existiert nicht.",
+    }, 500);
   }
 
   return json({ success: true, keys: rows.map((r) => r.key) });
@@ -334,7 +342,9 @@ function base64url(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function supabaseFetch(env, path, method, body) {
+// errRef: optionales Objekt. Schlaegt die Anfrage fehl, steht danach der Fehlertext
+// von Supabase in errRef.text. Ohne errRef verhaelt sich die Funktion wie bisher.
+async function supabaseFetch(env, path, method, body, errRef) {
   const res = await fetch(`${SUPABASE_URL}/${path}`, {
     method,
     headers: {
@@ -347,7 +357,17 @@ async function supabaseFetch(env, path, method, body) {
   });
 
   if (method === "PATCH") return null;
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // Grund festhalten statt wegwerfen. Vorher gab es hier nur null, und jeder
+    // Aufrufer konnte daraus bloss "Failed to ..." machen — ein abgewiesener Insert
+    // wegen NOT NULL sah damit genauso aus wie eine fehlende Spalte.
+    //
+    // Der Text landet in einem Objekt, das der Aufrufer mitgibt, nicht in einer
+    // Variablen im Modulbereich: ein Worker-Isolat bedient durchaus mehrere Anfragen
+    // gleichzeitig, und die wuerden sich ihre Fehlertexte gegenseitig ueberschreiben.
+    if (errRef) errRef.text = `${res.status} ${await res.text().catch(() => "")}`.trim();
+    return null;
+  }
   return res.json();
 }
 
