@@ -45,7 +45,7 @@ public partial class SettingsPage : Page
         AppState.SaveSettings();
     }
 
-    private void BrowseGtaFolder_Click(object sender, RoutedEventArgs e)
+    private async void BrowseGtaFolder_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new System.Windows.Forms.FolderBrowserDialog
         {
@@ -60,13 +60,24 @@ public partial class SettingsPage : Page
             return;
         }
 
-        GTAFolder.SetGTAFolder(dlg.SelectedPath);
-        AppState.Settings.GtaVFolder = dlg.SelectedPath;
-        AppState.SaveSettings();
-        GameCacheService.Reset();   // force a fresh init against the newly chosen folder
-        _ = GameCacheService.InitializeAsync();   // start loading now so the preview recovers
-        GtaFolderBox.Text = dlg.SelectedPath;
-        MessageBox.Show("GTA-V-Ordner gesetzt. Die 3D-Werkstatt lädt jetzt im Hintergrund — wechsle dorthin, sobald sie bereit ist.",
+        try
+        {
+            BrowseGtaButton.IsEnabled = false;
+            GTAFolder.SetGTAFolder(dlg.SelectedPath);
+            AppState.Settings.GtaVFolder = dlg.SelectedPath;
+            AppState.SaveSettings();
+            GameCacheService.Reset();   // force a fresh init against the newly chosen folder
+            await GameCacheService.InitializeAsync();   // start loading now so the preview recovers
+            GtaFolderBox.Text = dlg.SelectedPath;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Der GTA-V-Ordner konnte nicht gesetzt werden:\n" + ex.Message,
+                "Einstellungen konnten nicht gespeichert werden", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        finally { BrowseGtaButton.IsEnabled = true; }
+        MessageBox.Show("GTA-V-Ordner gesetzt und Cache geladen. Die 3D-Werkstatt ist bereit.",
             "Fertig", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -79,6 +90,7 @@ public partial class SettingsPage : Page
             MessageBoxImage.Warning);
 
         if (result != MessageBoxResult.Yes) return;
+        DeactivateButton.IsEnabled = false;
 
         // Release the server-side HWID binding first, so the license can move to another PC.
         var key = AppState.Settings.LicenseKey;
@@ -102,6 +114,7 @@ public partial class SettingsPage : Page
         AppState.Settings.LicenseToken = null;   // also drop the signed offline token
         AppState.SaveSettings();
         Application.Current.Shutdown();
+        DeactivateButton.IsEnabled = true;
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)

@@ -39,7 +39,17 @@ public partial class LoginWindow : Window
 
         SetLoading(true);
         LoadingPanel.Visibility = Visibility.Visible;
-        var result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+        LicenseResult result;
+        try
+        {
+            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+        }
+        catch (Exception ex)
+        {
+            SetLoading(false);
+            ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
+            return;
+        }
 
         if (result.IsValid)
         {
@@ -72,7 +82,17 @@ public partial class LoginWindow : Window
         }
 
         SetLoading(true);
-        var result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+        LicenseResult result;
+        try
+        {
+            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+        }
+        catch (Exception ex)
+        {
+            SetLoading(false);
+            ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
+            return;
+        }
         SetLoading(false);
 
         if (result.IsValid)
@@ -89,11 +109,6 @@ public partial class LoginWindow : Window
         {
             ShowError(result.ErrorMessage ?? "License validation failed.");
         }
-    }
-
-    private void BackgroundImage_ImageFailed(object sender, System.Windows.ExceptionRoutedEventArgs e)
-    {
-        BackgroundImage.Visibility = System.Windows.Visibility.Collapsed;
     }
 
     private void BuyLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)

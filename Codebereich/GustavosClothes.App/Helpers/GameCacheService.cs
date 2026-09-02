@@ -77,7 +77,9 @@ public static class GameCacheService
                 _cache.EnableDlc              = true;  // include all DLC clothing packs
                 _cache.EnableMods             = false;
                 _cache.LoadPeds               = true;
-                _cache.LoadVehicles           = false;
+                // Multi-asset archive: vehicles.meta must be parsed so the AssetCatalog can list
+                // cars / planes / boats (VehiclesInitDict). Weapons come from the model dicts directly.
+                _cache.LoadVehicles           = true;
                 _cache.LoadAudio              = false;
                 _cache.LoadArchetypes         = false;
                 _cache.BuildExtendedJenkIndex = false;

@@ -1,29 +1,35 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Brand -->
-    <Color x:Key="BrandPrimaryColor">#7C3AED</Color>
-    <Color x:Key="BrandSecondaryColor">#22D3EE</Color>
-    <Color x:Key="BrandAccentColor">#B4A2FF</Color>
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         WERKSTATT — schwarz-lila precision-instrument palette.
+         One electric-violet signal + lavender secondary on aubergine-black grounds.
+         Deliberately NOT the generic violet→cyan SaaS gradient.
+    ═══════════════════════════════════════════════════════════════════════ -->
 
-    <!-- Background layers — OPAQUE, layered elevation (no artwork behind anymore) -->
-    <Color x:Key="BgDeepColor">#0A0A10</Color>
-    <Color x:Key="BgSurfaceColor">#101017</Color>
-    <Color x:Key="BgCardColor">#16161F</Color>
-    <Color x:Key="BgCardHoverColor">#1E1E2A</Color>
-    <Color x:Key="BgInputColor">#0D0D14</Color>
-    <Color x:Key="StrokeColor">#282836</Color>
-    <Color x:Key="StrokeSoftColor">#1D1D28</Color>
+    <!-- Brand: one signal (electric violet), one soft accent, lavender secondary -->
+    <Color x:Key="BrandPrimaryColor">#B14CFF</Color>
+    <Color x:Key="BrandSecondaryColor">#A98FD1</Color>
+    <Color x:Key="BrandAccentColor">#C77DFF</Color>
 
-    <!-- Text -->
-    <Color x:Key="TextPrimaryColor">#F4F3FB</Color>
-    <Color x:Key="TextSecondaryColor">#ABA9C8</Color>
-    <Color x:Key="TextMutedColor">#6B6989</Color>
+    <!-- Background layers — warm aubergine-black, layered elevation -->
+    <Color x:Key="BgDeepColor">#0C0910</Color>
+    <Color x:Key="BgSurfaceColor">#130E1A</Color>
+    <Color x:Key="BgCardColor">#1A1324</Color>
+    <Color x:Key="BgCardHoverColor">#221830</Color>
+    <Color x:Key="BgInputColor">#100B18</Color>
+    <Color x:Key="StrokeColor">#271C36</Color>
+    <Color x:Key="StrokeSoftColor">#1C1327</Color>
 
-    <!-- Status -->
-    <Color x:Key="SuccessColor">#22C55E</Color>
-    <Color x:Key="ErrorColor">#F0525A</Color>
-    <Color x:Key="WarningColor">#F5A623</Color>
+    <!-- Text — off-white with a faint warm bias -->
+    <Color x:Key="TextPrimaryColor">#EDEAF3</Color>
+    <Color x:Key="TextSecondaryColor">#A79FB6</Color>
+    <Color x:Key="TextMutedColor">#6C6380</Color>
+
+    <!-- Status (semantic — separate from the accent) -->
+    <Color x:Key="SuccessColor">#4FB861</Color>
+    <Color x:Key="ErrorColor">#F0563E</Color>
+    <Color x:Key="WarningColor">#E9A23B</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{StaticResource BrandPrimaryColor}"/>
@@ -43,29 +49,28 @@
     <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}"/>
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
 
-    <!-- Page ground: ~90% opaque dark over the graded window, so a hint of the ambient glow shows through.
-         One token instead of repeating the literal on every page root. -->
-    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#E60A0A0F"/>
-    <!-- Deep canvas well used by the studio editors (texture / tattoo / embroidery preview surface). -->
-    <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#080810"/>
+    <!-- Page ground: ~90% opaque aubergine over the graded window (a hint of glow shows through). -->
+    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#E60B0810"/>
+    <!-- Deep canvas well used by the studio editors / viewport surface. -->
+    <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#0A070E"/>
 
-    <!-- Gradients -->
+    <!-- Gradient: violet-only (mark, primary buttons). No cyan — that was the AI tell. -->
     <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#8B5CF6" Offset="0"/>
-        <GradientStop Color="#22D3EE" Offset="1"/>
+        <GradientStop Color="#B14CFF" Offset="0"/>
+        <GradientStop Color="#7A28C0" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Window ground: deep, subtly graded (premium depth without a busy artwork) -->
+    <!-- Window ground: deep aubergine, subtly graded (premium depth) -->
     <LinearGradientBrush x:Key="WindowBackgroundBrush" StartPoint="0,0" EndPoint="0.35,1">
-        <GradientStop Color="#0C0C14" Offset="0"/>
-        <GradientStop Color="#090910" Offset="0.55"/>
-        <GradientStop Color="#070709" Offset="1"/>
+        <GradientStop Color="#0E0A14" Offset="0"/>
+        <GradientStop Color="#0A070E" Offset="0.55"/>
+        <GradientStop Color="#08060B" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Faint violet ambient glow (top-right) that replaces the artwork -->
+    <!-- Faint violet ambient glow (top-right) -->
     <RadialGradientBrush x:Key="AmbientGlowBrush" GradientOrigin="0.85,0.05" Center="0.85,0.05"
                          RadiusX="0.7" RadiusY="0.9">
-        <GradientStop Color="#337C3AED" Offset="0"/>
+        <GradientStop Color="#33B14CFF" Offset="0"/>
         <GradientStop Color="#00000000" Offset="1"/>
     </RadialGradientBrush>
 
@@ -73,5 +78,52 @@
         <GradientStop Color="#00FFFFFF" Offset="0"/>
         <GradientStop Color="#08000000" Offset="1"/>
     </LinearGradientBrush>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         GustavosMultiTool — NEXT-GEN tokens (glass, depth, neon)
+         Surpasses FC Tools: echte 3D-Elevation statt flacher Cards,
+         Mica-Glas statt opaque Black, lebendige Ambient-Orbs.
+    ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="BgElevatedColor">#1E1830</Color>
+    <Color x:Key="BgFloatColor">#281F45</Color>
+    <SolidColorBrush x:Key="BgElevatedBrush" Color="{StaticResource BgElevatedColor}"/>
+    <SolidColorBrush x:Key="BgFloatBrush" Color="{StaticResource BgFloatColor}"/>
+
+    <!-- Glass/Mica — semi-transparent elevated surface with violet tint -->
+    <SolidColorBrush x:Key="GlassBorderBrush" Color="#2E2A4A"/>
+    <LinearGradientBrush x:Key="GlassSurfaceBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1E162E" Offset="0"/>
+        <GradientStop Color="#130E1F" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassHighlightBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0AB14CFF" Offset="0"/>
+        <GradientStop Color="#33C77DFF" Offset="0.5"/>
+        <GradientStop Color="#0AB14CFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Secondary ambient orbs (FC hat nur einen statischen) -->
+    <RadialGradientBrush x:Key="AmbientOrbLeftBrush" GradientOrigin="0.1,0.2" Center="0.1,0.2" RadiusX="0.6" RadiusY="0.8">
+        <GradientStop Color="#22B14CFF" Offset="0"/>
+        <GradientStop Color="#00000000" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AmbientOrbRightBrush" GradientOrigin="0.9,0.85" Center="0.9,0.85" RadiusX="0.55" RadiusY="0.7">
+        <GradientStop Color="#185A44D8" Offset="0"/>
+        <GradientStop Color="#00000000" Offset="1"/>
+    </RadialGradientBrush>
+
+    <!-- Workflow pipeline line -->
+    <LinearGradientBrush x:Key="WorkflowLineBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#4A2E7A" Offset="0"/>
+        <GradientStop Color="#B14CFF" Offset="0.5"/>
+        <GradientStop Color="#4A2E7A" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="WorkflowNodeBrush" Color="#1A1324"/>
+    <SolidColorBrush x:Key="WorkflowNodeActiveBrush" Color="#2A1E45"/>
+
+    <!-- Status chip backgrounds (über FC: pill mit Icon) -->
+    <SolidColorBrush x:Key="ChipLiveBrush" Color="#1A3A2E"/>
+    <SolidColorBrush x:Key="ChipLiveFgBrush" Color="#4FB861"/>
+    <SolidColorBrush x:Key="ChipNewBrush" Color="#2A1F4A"/>
+    <SolidColorBrush x:Key="ChipNewFgBrush" Color="#C77DFF"/>
 
 </ResourceDictionary>

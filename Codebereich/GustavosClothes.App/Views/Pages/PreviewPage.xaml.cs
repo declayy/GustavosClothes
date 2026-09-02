@@ -11,14 +11,29 @@ using WinForms = System.Windows.Forms;
 
 namespace GustavosClothes.App.Views.Pages;
 
-public partial class PreviewPage : Page
+public partial class PreviewPage : Page, IRefreshablePage
 {
+    public void SetWorkbenchCompact(bool compact)
+    {
+        PreviewControlsPanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        if (PreviewControlsPanel.Parent is Grid grid && grid.ColumnDefinitions.Count >= 3)
+        {
+            // Anprobe: three columns — 3D preview | controls+inspector | archive cards. Editor/compact
+            // mode: collapse the controls + archive columns and let the preview fill the width.
+            grid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            grid.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(0.72, GridUnitType.Star);
+            grid.ColumnDefinitions[2].Width = compact ? new GridLength(0) : new GridLength(1.75, GridUnitType.Star);
+        }
+    }
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
     [DllImport("user32.dll")]
     private static extern bool IsWindowEnabled(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT r);
+    private struct RECT { public int Left, Top, Right, Bottom; }
 
     private Window? _mainWindow;
     private IntPtr _mainHwnd;
@@ -29,8 +44,49 @@ public partial class PreviewPage : Page
 
     private CustomPedsForm? _pedsForm => s_pedsForm;
     private bool _initialized;
+
+    /// <summary>Shared 3D render form, once the Anprobe page has started it. Null until then.
+    /// Used by the Camo studio's 3D model preview (vehicles/weapons) so it reuses the same renderer.</summary>
+    internal static CustomPedsForm? GcSharedForm => s_pedsForm;
+
+    /// <summary>
+    /// Create (once) the shared CodeWalker render window so ANY studio — weapons, vehicles, boats,
+    /// aircraft, MLO — can show a 3D model without the user first visiting the clothing Anprobe.
+    /// Returns null while the game cache isn't ready yet (caller shows a hint and retries).
+    /// </summary>
+    internal static CustomPedsForm? EnsureSharedForm()
+    {
+        if (s_pedsForm is { IsDisposed: false }) return s_pedsForm;
+        if (!GameCacheService.IsReady || GameCacheService.Cache == null) return null;
+        try
+        {
+            CustomPedsForm.SharedCache = GameCacheService.Cache;
+            var f = new CustomPedsForm
+            {
+                FormBorderStyle = WinForms.FormBorderStyle.None,
+                StartPosition   = WinForms.FormStartPosition.Manual,
+                ShowInTaskbar   = false,
+                TopMost         = true,
+                Width           = 800,
+                Height          = 600,
+            };
+            f.Show();
+            StyleStatusStripDark(f);
+            s_pedsForm = f;
+            return f;
+        }
+        catch { return null; }
+    }
     private bool _gtaFolderSet;
     private bool _pageLoaded;
+
+    /// <summary>Raised when the user wants to open the currently selected part in the texture editor —
+    /// the clothing workbench listens and switches to the editor mode ("Teil auswählen → in den Editor").</summary>
+    public event EventHandler? EditRequested;
+    /// <summary>Raised for the embroidery studio switch.</summary>
+    public event EventHandler? EmbroideryRequested;
+    /// <summary>Raised for the build &amp; export switch.</summary>
+    public event EventHandler? BuildRequested;
 
     /// <summary>
     /// Closes and disposes the singleton preview form (and its DirectX render loop) on app exit.
@@ -57,6 +113,246 @@ public partial class PreviewPage : Page
         Loaded   += PreviewPage_Loaded;
         Unloaded += PreviewPage_Unloaded;
         ShowLoading("3D-Vorschau wird vorbereitet …");
+        AsyncThumbnail.Generator3D = Gen3DThumbAsync;   // archive cards get real isolated 3D previews
+    }
+
+    // Cap concurrent 3D-thumbnail renders — each loads a YDD and drives ~22 render frames on the shared
+    // renderer, so a big archive must fill in gradually rather than stampede the GPU/loader.
+    private static readonly SemaphoreSlim _thumb3DGate = new(1, 1);
+
+
+
+    private static Task<string?> Gen3DThumbAsync(object item) => GenerateThumbAsync(item as ClothDrawable);
+
+    /// <summary>Render + cache (once) an isolated garment 3D thumbnail for one item. Reusable from the
+    /// clothing browser AND the general archive. The correct-sex ped must already be loaded
+    /// (<see cref="EnsurePedForSexAsync"/>). Returns the PNG path, or null to keep the flat texture.</summary>
+    internal static async Task<string?> GenerateThumbAsync(ClothDrawable? cd)
+    {
+        if (cd == null || cd.Textures.Count == 0) return null;
+        var key = cd.Textures[0].FilePath;
+        var existing = ThumbnailService.Cached3D(key);
+        if (existing != null) return existing;
+
+        var form = s_pedsForm;
+        if (form == null || form.IsDisposed || GameCacheService.Cache == null) return null;
+
+        await _thumb3DGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var cached = ThumbnailService.Cached3D(key);   // another pass may have finished it while we waited
+            if (cached != null) return cached;
+
+            CodeWalker.GameFiles.Drawable? d = null;
+            CodeWalker.GameFiles.TextureDictionary? td = null;
+            int comp = 0;
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                try { TryBuildThumbDrawable(cd, out d, out td, out comp); } catch { d = null; }
+            });
+            if (d == null) return null;
+
+            var frame = await form.GcRequestThumbnailAsync(d, td, comp);
+            if (frame?.Rgba == null || frame.Width <= 0 || frame.Height <= 0) return null;
+
+            var outPath = await Task.Run(() => ProcessThumbFrame(frame, key));
+            if (outPath != null)
+                await Application.Current.Dispatcher.InvokeAsync(() => AsyncThumbnail.Notify3DReady(key));
+            return outPath;
+        }
+        catch { return null; }
+        finally { _thumb3DGate.Release(); }
+    }
+
+    /// <summary>Ensure the shared ped form has the correct-sex freemode ped loaded (so garments skin to
+    /// the right skeleton). Best-effort; returns once loaded or after a short timeout.</summary>
+    internal static async Task<bool> EnsurePedForSexAsync(ClothSex sex)
+    {
+        var form = EnsureSharedForm();
+        if (form == null || form.IsDisposed) return false;
+        string model = sex == ClothSex.Male ? "mp_m_freemode_01" : "mp_f_freemode_01";
+        if (form.GcPedLoaded && string.Equals(form.PedModel, model, StringComparison.OrdinalIgnoreCase))
+            return true;
+        try
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                try { form.PedModel = model; lock (form.Renderer.RenderSyncRoot) form.LoadPed(model); } catch { }
+            });
+        }
+        catch { }
+        for (int i = 0; i < 80 && !form.GcPedLoaded; i++) await Task.Delay(100);
+        return form.GcPedLoaded;
+    }
+
+    /// <summary>Render + cache (once) an isolated 3D thumbnail for a standalone MODEL (vehicle / weapon /
+    /// aircraft / boat / prop) from the asset catalog. Key = "m3d::{category}::{model}".</summary>
+    internal static async Task<string?> GenerateModelThumbAsync(AssetCategory ac, string modelName)
+    {
+        if (string.IsNullOrWhiteSpace(modelName)) return null;
+        var key = $"m3d::{ac}::{modelName}";
+        var existing = ThumbnailService.Cached3D(key);
+        if (existing != null) return existing;
+
+        var form = EnsureSharedForm();
+        var cache = GameCacheService.Cache;
+        if (form == null || form.IsDisposed || cache == null) return null;
+
+        await _thumb3DGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var cached = ThumbnailService.Cached3D(key);
+            if (cached != null) return cached;
+
+            CodeWalker.GameFiles.DrawableBase? dr = null;
+            try { dr = await Task.Run(() => GtaTextureExtractor.ResolveDrawable(cache, modelName)); } catch { }
+            if (dr == null) return null;
+            var txd = (dr as CodeWalker.GameFiles.Drawable)?.ShaderGroup?.TextureDictionary;
+
+            var frame = await form.GcRequestModelThumbnailAsync(dr, txd);
+            if (frame?.Rgba == null || frame.Width <= 0 || frame.Height <= 0) return null;
+
+            var outPath = await Task.Run(() => ProcessThumbFrame(frame, key));
+            if (outPath != null)
+                await Application.Current.Dispatcher.InvokeAsync(() => AsyncThumbnail.Notify3DReady(key));
+            return outPath;
+        }
+        catch { return null; }
+        finally { _thumb3DGate.Release(); }
+    }
+
+    // Convert the captured RGBA frame (magenta background) into a trimmed, transparent 256px card PNG.
+    internal static string? ProcessThumbFrame(CustomPedsForm.GcThumbnailFrame frame, string key)
+    {
+        try
+        {
+            var rs = new ImageMagick.PixelReadSettings((uint)frame.Width, (uint)frame.Height,
+                ImageMagick.StorageType.Char, ImageMagick.PixelMapping.RGBA);
+            using var img = new ImageMagick.MagickImage(frame.Rgba, rs);
+            img.ColorFuzz = new ImageMagick.Percentage(14);
+            img.Transparent(ImageMagick.MagickColors.Magenta);   // key the background out
+            img.ColorFuzz = new ImageMagick.Percentage(0);
+            img.Trim();                                          // crop to the garment
+            if (img.Width < 8 || img.Height < 8) return null;    // nothing rendered → keep the texture
+            img.ResetPage();
+            img.Resize(new ImageMagick.MagickGeometry(256, 256));
+            img.Format = ImageMagick.MagickFormat.Png;
+            Directory.CreateDirectory(ThumbnailService.CacheDir);
+            var outP = ThumbnailService.Path3D(key);
+            img.Write(outP);
+            return outP;
+        }
+        catch { return null; }
+    }
+
+    // Lean garment builder for thumbnails: mirrors the essentials of PushDrawable WITHOUT touching the
+    // live LoadedDrawables state, so a card render can't disturb what the ped is currently wearing.
+    private static void TryBuildThumbDrawable(ClothDrawable drawable, out CodeWalker.GameFiles.Drawable? d,
+        out CodeWalker.GameFiles.TextureDictionary? td, out int component)
+    {
+        d = null; td = null; component = drawable.Type.IsComponent() ? drawable.Type.GetTypeId() : 3;
+        if (!File.Exists(drawable.FilePath)) return;
+        var cache = GameCacheService.Cache;
+
+        GtaDrawableLoader.PreviewEntries.TryGetValue(drawable.FilePath, out var previewEntry);
+        YddFile? ydd = (cache != null && previewEntry.Ydd != null)
+            ? cache.RpfMan.GetFile<YddFile>((RpfEntry)previewEntry.Ydd)
+            : LoadYdd(drawable.FilePath);
+        if (ydd?.Drawables == null || ydd.Drawables.Length == 0) return;
+
+        var cw = PickBestDrawable(ydd.Drawables);
+        if (cw == null) return;
+
+        var uniqueName = Path.GetFileNameWithoutExtension(drawable.FilePath) + "^thumb";
+        cw.Name = uniqueName;
+        cw.Skeleton = null;
+
+        TextureDictionary? texDict = null;
+        bool texFromFile = false;
+        if (drawable.Textures.Count > 0 && File.Exists(drawable.Textures[0].FilePath))
+        {
+            texDict = LoadYtd(drawable.Textures[0].FilePath)?.TextureDict;
+            texFromFile = texDict != null;
+        }
+        if (texDict == null && cache != null && previewEntry.Ytd != null)
+            texDict = cache.RpfMan.GetFile<YtdFile>((RpfEntry)previewEntry.Ytd)?.TextureDict;
+
+        if (texFromFile && texDict != null)
+        {
+            EnsureDiffuseBinds(cw, texDict);
+            MakeTexturesUnique(cw, texDict, uniqueName);
+        }
+        d = cw; td = texDict;
+    }
+
+    // Implement IRefreshablePage: reload drawables when tab is shown again
+    public void OnShown()
+    {
+        if (_pageLoaded && _initialized) LoadDrawables();
+    }
+
+    // ── switch the selected part into an editor mode ──────────
+    // Clothing now lands directly on this page (no ClothingWorkbenchPage wrapper listening to the
+    // *Requested events), so navigate the shell directly. The events are still raised for any host
+    // that does subscribe.
+    private void EditInStudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedDrawable == null) { SetLoadStatus("Zuerst ein Teil im Archiv wählen."); return; }
+        ClothingWorkbenchState.SetSelection(_selectedDrawable, _selectedDrawable.Textures.ElementAtOrDefault(_selectedTexIndex));
+        EditRequested?.Invoke(this, EventArgs.Empty);
+        MainWindow.Instance?.GoTo("texeditor");
+    }
+    private void EmbroideryInStudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedDrawable == null) { SetLoadStatus("Zuerst ein Teil im Archiv wählen."); return; }
+        ClothingWorkbenchState.SetSelection(_selectedDrawable, _selectedDrawable.Textures.ElementAtOrDefault(_selectedTexIndex));
+        EmbroideryRequested?.Invoke(this, EventArgs.Empty);
+        MainWindow.Instance?.GoTo("embroidery");
+    }
+    private void BuildInStudio_Click(object sender, RoutedEventArgs e)
+    {
+        BuildRequested?.Invoke(this, EventArgs.Empty);
+        MainWindow.Instance?.GoTo("build");
+    }
+
+    // ── archive card right-click actions (match the reference's card context menu) ────
+    private static ClothDrawable? CardOf(object sender) => (sender as FrameworkElement)?.DataContext as ClothDrawable;
+
+    private void CardTryOn_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardOf(sender) is { } d) DrawableList.SelectedItem = d;   // selection wears it on the ped
+    }
+    private void CardEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardOf(sender) is not { } d) return;
+        DrawableList.SelectedItem = d;
+        EditInStudio_Click(sender, e);
+    }
+    private void CardExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardOf(sender) is not { } d) return;
+        var tex = d.Textures.ElementAtOrDefault(0);
+        if (tex == null || !File.Exists(tex.FilePath)) { SetLoadStatus("Dieses Teil hat keine Textur zum Exportieren."); return; }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        { Filter = "GTA Textur-Dictionary (*.ytd)|*.ytd", FileName = Path.GetFileName(tex.FilePath), Title = "Textur als .ytd exportieren" };
+        if (dlg.ShowDialog() != true) return;
+        try { File.Copy(tex.FilePath, dlg.FileName, true); SetLoadStatus($".ytd exportiert: {Path.GetFileName(dlg.FileName)}"); }
+        catch (Exception ex) { SetLoadStatus("Export fehlgeschlagen: " + ex.Message); }
+    }
+    private void CardToBuild_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardOf(sender) is not { } d) return;
+        int vi = ReferenceEquals(d, _selectedDrawable) ? _selectedTexIndex : 0;
+        var tex = d.Textures.ElementAtOrDefault(vi);
+        AppState.BuildSelection.Add(d.FilePath);
+        if (tex != null)
+        {
+            AppState.BuildVariantTex[d.FilePath] = tex.FilePath;
+            if (d.Textures.Count > 1) AppState.BuildVariant[d.FilePath] = vi;
+        }
+        AppState.SaveBuildList();
+        SetLoadStatus($"{d.Name} zur Build-Liste hinzugefügt.");
+        ToastService.Success("Zur Build-Liste hinzugefügt.");
     }
 
     private void PreviewPage_Loaded(object sender, RoutedEventArgs e)
@@ -85,7 +381,6 @@ public partial class PreviewPage : Page
     private void PreviewPage_Unloaded(object sender, RoutedEventArgs e)
     {
         _syncTimer?.Stop();
-        EndAllSessions(bake: true);   // keep any in-progress edits when leaving the page
         try
         {
             if (s_pedsForm is { IsDisposed: false })
@@ -138,14 +433,14 @@ public partial class PreviewPage : Page
                 // the scan thread AND caused constant UI redraws). Static message; renderer appears
                 // automatically via OnCacheReady once the background scan finishes.
                 ShowLoading("3D-Vorschau wird im Hintergrund geladen …");
-                _ = GameCacheService.InitializeAsync();
+                await GameCacheService.InitializeAsync();
                 return;
             }
 
             // No archive yet (first launch / cleared): show live progress so the user knows why
             // the app is busy — expected to take 1–2 min on a cold start.
             ShowLoading("Lade GTA V-Dateien …");
-            _ = GameCacheService.InitializeAsync(
+            await GameCacheService.InitializeAsync(
                 new Progress<string>(msg => Dispatcher.InvokeAsync(() => UpdateLoadingStatus(msg))));
         }
         catch (Exception ex) { ShowGtaNeeded("Fehler beim Laden: " + ex.Message); }
@@ -161,6 +456,18 @@ public partial class PreviewPage : Page
         PlaceholderText.Text = msg ?? "GTA V wurde nicht automatisch gefunden.\n" +
             "Bitte wähle deinen GTA-V-Installationsordner (enthält GTA5.exe) — danach lädt die Vorschau.";
         GtaPickButton.Visibility = Visibility.Visible;
+        RetryPreviewButton.Visibility = Visibility.Collapsed;
+    }
+
+    private void RetryPreview_Click(object sender, RoutedEventArgs e)
+    {
+        RetryPreviewButton.Visibility = Visibility.Collapsed;
+        PlaceholderPanel.Visibility = Visibility.Collapsed;
+        try { ShutdownPreview(); } catch { }
+        _initialized = false;
+        s_creating = false;
+        ShowLoading("3D-Renderer wird erneut gestartet …");
+        InitPreview();
     }
 
     private async void GtaPick_Click(object sender, RoutedEventArgs e)
@@ -343,6 +650,11 @@ public partial class PreviewPage : Page
                     timer.Stop();
                     s_creating = false;
                     HideLoading();
+                    PreviewHost.Visibility = Visibility.Collapsed;
+                    PlaceholderPanel.Visibility = Visibility.Visible;
+                    PlaceholderText.Text = "Die 3D-Vorschau konnte nicht rechtzeitig gestartet werden. Prüfe GTA-V-Dateien oder versuche es erneut.";
+                    PlaceholderText.Visibility = Visibility.Visible;
+                    RetryPreviewButton.Visibility = Visibility.Visible;
                 }
             };
             timer.Start();
@@ -453,6 +765,7 @@ public partial class PreviewPage : Page
 
         bool onPage =
             IsLoaded &&                                   // on the 3D Preview page
+            RenderOverlay.OwnedBy(this) &&                // another studio may be driving the 3D form
             PreviewHost.IsVisible &&
             PreviewHost.ActualWidth > 10 &&
             _mainWindow != null &&
@@ -485,7 +798,9 @@ public partial class PreviewPage : Page
             //     dialog. The texture/etc. data is applied while the dialog is up and re-renders the
             //     moment the ped is shown again (the DX loop runs continuously), so nothing is lost.
             bool modalOpen = _mainHwnd != IntPtr.Zero && !IsWindowEnabled(_mainHwnd);
-            if (!IsAppOrPreviewForeground() || modalOpen)
+            // Keep the ped visible on focus loss — hide only for a modal dialog or when another app's
+            // foreground window actually OVERLAPS the ped rectangle (the airspace-bleed case).
+            if (modalOpen || ForegroundAppOverlaps(x, y, w, h))
             {
                 if (s_pedsForm.Visible) s_pedsForm.Hide();
                 return;
@@ -505,17 +820,19 @@ public partial class PreviewPage : Page
     // picker, the "Textur angewendet" confirmation, etc.) would hide the ped exactly while the user
     // is applying a change, making it look like nothing happened. So: keep visible whenever the
     // foreground window belongs to THIS process; hide only for a different process.
-    private bool IsAppOrPreviewForeground()
+    private bool ForegroundAppOverlaps(int x, int y, int w, int h)
     {
         try
         {
             var fg = GetForegroundWindow();
-            if (fg == IntPtr.Zero) return true;
-            if (fg == _mainHwnd || (s_pedsForm != null && fg == s_pedsForm.Handle)) return true;
+            if (fg == IntPtr.Zero) return false;
+            if (fg == _mainHwnd || (s_pedsForm != null && fg == s_pedsForm.Handle)) return false;
             GetWindowThreadProcessId(fg, out uint pid);
-            return pid == (uint)Environment.ProcessId;   // any window of our own process counts
+            if (pid == (uint)Environment.ProcessId) return false;   // any window of our own process
+            if (!GetWindowRect(fg, out var r)) return true;          // unknown → hide to be safe
+            return r.Left < x + w && r.Right > x && r.Top < y + h && r.Bottom > y;
         }
-        catch { return true; }
+        catch { return false; }
     }
 
     private void RepositionOverlay() => SyncOverlay();
@@ -621,20 +938,35 @@ public partial class PreviewPage : Page
         if (project == null) return;
 
         int sex = SexFilter.SelectedIndex;
+        var clothSex = sex == 0 ? ClothSex.Male : ClothSex.Female;
         var col = sex == 0 ? project.MaleDrawables : project.FemaleDrawables;
+
+        // Merge the PROGRAM-WIDE archive (the same library the dashboard "Archiv" shows) with the
+        // current project's parts, so the clothing browser lists every available part — not just what
+        // was imported into this project. Deduped by path; the project entry wins.
+        var merged = new List<ClothDrawable>(col);
+        var mergeSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in col) mergeSeen.Add(d.FilePath);
+        try
+        {
+            foreach (var a in ArchiveService.GetDrawables(clothSex))
+                if (mergeSeen.Add(a.FilePath)) merged.Add(a);
+        }
+        catch { }
+
         if (forceRebuild
             || !ReferenceEquals(_lastDrawablesProject, project)
             || _lastDrawablesSex != sex
-            || _lastDrawableCount != col.Count)
+            || _lastDrawableCount != merged.Count)
         {
-            _allSexDrawables = col.ToList();
+            _allSexDrawables = merged;
             var fnMap = new Dictionary<string, ClothDrawable>(_allSexDrawables.Count, StringComparer.OrdinalIgnoreCase);
             foreach (var d in _allSexDrawables)
                 fnMap[Path.GetFileNameWithoutExtension(d.FilePath)] = d;   // indexer = last-wins, no throw on duplicates
             _filenameMap = fnMap;
             _lastDrawablesProject = project;
             _lastDrawablesSex = sex;
-            _lastDrawableCount = col.Count;
+            _lastDrawableCount = merged.Count;
             PopulateCategoryFilter();
         }
 
@@ -746,17 +1078,15 @@ public partial class PreviewPage : Page
     // Reset the inspector so its actions are disabled until the user clicks a list item again.
     private void ClearInspectorSelection()
     {
-        // Note: edit sessions are intentionally KEPT alive here (multi-part editing across
-        // categories). They are only ended on sex change / page leave.
         _selectedDrawable = null;
         _selectedTexIndex = 0;
         if (DrawableList != null) DrawableList.SelectedItem = null;
-        EditPsButton.IsEnabled = ApplyPsButton.IsEnabled = ImportTexButton.IsEnabled = false;
+        EditStudioButton.IsEnabled = EmbroideryStudioButton.IsEnabled = ImportTexButton.IsEnabled = false;
         AddToBuildButton.IsEnabled = false;
         HasSkinCheck.IsEnabled = VariantSelector.IsEnabled = VariantDupBtn.IsEnabled = VariantDelBtn.IsEnabled = false;
         _suppressVariantEvent = true; VariantSelector.Items.Clear(); _suppressVariantEvent = false;
         SelectedPartText.Text = "— nichts ausgewählt —";
-        SelectedPartMeta.Text = "Wähle links ein Teil aus der Liste.";
+        SelectedPartMeta.Text = "Wähle ein Teil aus dem Archiv.";
     }
 
     // "Kein Teil": removes the worn item of the chosen category from the ped (vanilla default).
@@ -796,6 +1126,7 @@ public partial class PreviewPage : Page
             if (type.IsComponent())
                 _pedsForm.HideComponentPublic(type.GetTypeId());
             RefreshWornPanel();
+            ClothingWorkbenchState.SetWornCount(s_wornDrawable.Count);
         }
         catch { }
     }
@@ -812,7 +1143,6 @@ public partial class PreviewPage : Page
     {
         if (DrawableList == null) return;
         if (_suppressSexRevert) return;  // programmatic revert after failed switch — skip ped reload
-        EndAllSessions(bake: true);   // different ped → finish & close all edit sessions
         ClearInspectorSelection();
         LoadDrawables();
         if (!_initialized || _pedsForm is not { IsDisposed: false }) return;
@@ -852,6 +1182,7 @@ public partial class PreviewPage : Page
 
     private void DoSexSwitch()
     {
+        if (_pedsForm is not { IsDisposed: false }) return;
         bool male = SexFilter.SelectedIndex == 0;
         var model = male ? "mp_m_freemode_01" : "mp_f_freemode_01";
         _pedsForm.PedModel = model;
@@ -936,64 +1267,6 @@ public partial class PreviewPage : Page
     private ClothDrawable? _selectedDrawable;
     private int _selectedTexIndex;
 
-    // Concurrent Photoshop sessions — one per part (keyed by the part's render name). Lets you
-    // edit a top, switch to pants, edit those too: BOTH stay in the live folder and update live.
-    private sealed class EditSession
-    {
-        public PhotoshopBridge Bridge = null!;
-        public ClothDrawable Drawable = null!;
-        public string LiveKey = "";
-        public int TexIndex;
-    }
-    private readonly Dictionary<string, EditSession> _sessions = new();
-    private static string LiveKeyOf(ClothDrawable d) => Path.GetFileNameWithoutExtension(d.FilePath);
-    // True while ANY part is being edited — used by the old single-bridge call sites.
-    private bool _bridgeActive => _sessions.Count > 0;
-
-    private void UpdateApplyButton()
-    {
-        var key = _selectedDrawable != null ? LiveKeyOf(_selectedDrawable) : null;
-        ApplyPsButton.IsEnabled = key != null && _sessions.ContainsKey(key);
-    }
-
-    // Bake one session's edit into a persistent working copy, then end that session only.
-    private void BakeSession(EditSession s, bool reload)
-    {
-        var d = s.Drawable;
-        var tex = (s.TexIndex >= 0 && s.TexIndex < d.Textures.Count) ? d.Textures[s.TexIndex]
-                  : (d.Textures.Count > 0 ? d.Textures[0] : null);
-        if (tex != null)
-        {
-            var workDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "GustavosClothes", "workingcopies");
-            Directory.CreateDirectory(workDir);
-            var texName  = GetExpectedDiffuseName(d) ?? PhotoshopBridge.GetPrimaryTextureName(tex.FilePath)
-                           ?? Path.GetFileNameWithoutExtension(tex.FilePath);
-            var workPath = Path.Combine(workDir, $"{Path.GetFileNameWithoutExtension(tex.FilePath)}_{DateTime.Now:HHmmssfff}.ytd");
-            if (File.Exists(tex.FilePath)) { try { File.Copy(tex.FilePath, workPath, true); } catch { } }
-            // The new variant was already created up-front in EditInPhotoshop_Click (custom items), so
-            // here we just bake the edit INTO the variant being edited (s.TexIndex). The original
-            // variant is a different slot and stays untouched → no data loss.
-            if (s.Bridge.SaveBackToYtd(workPath, texName)) { tex.FilePath = workPath; PersistTexturesIfCustom(d); }
-        }
-        _pedsForm?.RemoveLiveTexture(s.LiveKey);
-        try { s.Bridge.Dispose(); } catch { }
-        _sessions.Remove(s.LiveKey);
-        if (reload) PushDrawable(d);
-        if (_sessions.Count == 0) _pedsForm?.ClearLiveTexturePath();
-    }
-
-    private void EndAllSessions(bool bake)
-    {
-        foreach (var s in _sessions.Values.ToList())
-        {
-            if (bake) BakeSession(s, reload: false);
-            else { _pedsForm?.RemoveLiveTexture(s.LiveKey); try { s.Bridge.Dispose(); } catch { } }
-        }
-        _sessions.Clear();
-        _pedsForm?.ClearLiveTexturePath();
-    }
-
     // One worn item per component type (Top + Legs + Shoes + ... simultaneously)
     private static readonly Dictionary<DrawableType, string> s_loadedByType = new();
 
@@ -1002,10 +1275,19 @@ public partial class PreviewPage : Page
         if (_suppressReload) return;   // category re-highlight, not a user pick → don't reload
         if (DrawableList.SelectedItem is ClothDrawable drawable)
         {
-            // Sessions stay alive across selection changes (multi-part editing). Just re-target.
             _selectedDrawable = drawable;
+            // Keep showing the variant the editor just handed back for THIS part (round-trip:
+            // "Im Editor bearbeiten" → edit → "In Anprobe übernehmen" → return shows the edit),
+            // otherwise default to variant A. Read the state BEFORE we overwrite it below.
             _selectedTexIndex = 0;
-            EditPsButton.IsEnabled    = drawable.Textures.Count > 0;
+            if (ReferenceEquals(ClothingWorkbenchState.CurrentDrawable, drawable) && ClothingWorkbenchState.CurrentTexture != null)
+            {
+                int ix = drawable.Textures.IndexOf(ClothingWorkbenchState.CurrentTexture);
+                if (ix >= 0) _selectedTexIndex = ix;
+            }
+            ClothingWorkbenchState.SetSelection(drawable, drawable.Textures.ElementAtOrDefault(_selectedTexIndex));
+            EditStudioButton.IsEnabled = true;
+            EmbroideryStudioButton.IsEnabled = true;
             ImportTexButton.IsEnabled = true;
             AddToBuildButton.IsEnabled = true;
             SelectedPartText.Text = drawable.Name;
@@ -1032,11 +1314,14 @@ public partial class PreviewPage : Page
             HighHeelCheck.IsChecked = drawable.IsHighHeel;
             _suppressHighHeel = false;
 
+            // Arms (uppr) picker — only for Tops (jbib). Lets the user match the arm/sleeve variant so
+            // arms/chest don't poke through the top, and remembers the choice for the build.
+            SetupArmsPanel(drawable.Type == DrawableType.Top, drawable);
+
             // FiveM performance hint based on the high-LOD vertex count.
             ShowPolyHint(drawable.VertexCount);
 
             PopulateVariants(drawable);
-            UpdateApplyButton();   // "übernehmen" only active if THIS part has an open session
 
             // Defer the HEAVY part (YDD+YTD load/parse + renderer push, all synchronous) behind a short
             // debounce. Scrubbing / clicking quickly through the list used to load+decompress a model for
@@ -1129,10 +1414,6 @@ public partial class PreviewPage : Page
             return;
         }
 
-        // Bake a still-open Photoshop edit for THIS part FIRST — otherwise the saved item would
-        // use the original (unedited) texture because the edit is only committed on "übernehmen".
-        if (_sessions.TryGetValue(LiveKeyOf(d), out var openSess)) BakeSession(openSess, reload: false);
-
         if (IsCustomItem(d))
         {
             PersistTexturesIfCustom(d);
@@ -1197,13 +1478,17 @@ public partial class PreviewPage : Page
 
     private bool _suppressVariantEvent;
 
+    /// <summary>One texture-variant chip in the A/B/C strip: a letter + the .ytd path its thumbnail loads from.</summary>
+    public sealed record VariantCard(string Letter, string? YtdPath);
+
     private void PopulateVariants(ClothDrawable drawable)
     {
         _suppressVariantEvent = true;
         VariantSelector.Items.Clear();
         for (int i = 0; i < drawable.Textures.Count; i++)
-            VariantSelector.Items.Add($"Variant {(char)('A' + i)}");
-        VariantSelector.SelectedIndex = drawable.Textures.Count > 0 ? 0 : -1;
+            VariantSelector.Items.Add(new VariantCard(((char)('A' + i)).ToString(), drawable.Textures[i].FilePath));
+        VariantSelector.SelectedIndex = drawable.Textures.Count > 0
+            ? Math.Clamp(_selectedTexIndex, 0, drawable.Textures.Count - 1) : -1;
         VariantSelector.IsEnabled = drawable.Textures.Count > 1;
         VariantDupBtn.IsEnabled = drawable.Textures.Count > 0;
         VariantDelBtn.IsEnabled = drawable.Textures.Count > 1;
@@ -1215,6 +1500,8 @@ public partial class PreviewPage : Page
         if (_suppressVariantEvent || _selectedDrawable == null) return;
         if (VariantSelector.SelectedIndex < 0) return;
         _selectedTexIndex = VariantSelector.SelectedIndex;
+        ClothingWorkbenchState.SetSelection(_selectedDrawable,
+            _selectedDrawable.Textures.ElementAtOrDefault(_selectedTexIndex));
         PushDrawable(_selectedDrawable);
     }
 
@@ -1314,6 +1601,7 @@ public partial class PreviewPage : Page
         {
             ClearWornType(t);
             RefreshWornPanel();
+            ClothingWorkbenchState.SetWornCount(s_wornDrawable.Count);
             SetLoadStatus($"{t.Label()} ausgezogen.");
         }
     }
@@ -1398,6 +1686,7 @@ public partial class PreviewPage : Page
         }
         SetLoadStatus($"Outfit „{o.Name}\" angezogen: {worn} Teil(e)"
                       + (missing > 0 ? $", {missing} nicht gefunden (Projekt/Archiv geändert?)" : "") + ".");
+        ClothingWorkbenchState.SetWornCount(worn);
     }
 
     private void OutfitToBuild_Click(object sender, RoutedEventArgs e)
@@ -1512,7 +1801,7 @@ public partial class PreviewPage : Page
             if (primary == null) return;
             primary.Name = expected;
             primary.NameHash = expectedHash;
-            td.BuildFromTextureList(items.ToList());
+            td!.BuildFromTextureList(items.Where(t => t != null).Select(t => t!).ToList());
         }
         catch { }
     }
@@ -1542,7 +1831,7 @@ public partial class PreviewPage : Page
             }
             if (!changed) return;
 
-            td.BuildFromTextureList(items.ToList());   // rebuild the name→texture lookup
+            td!.BuildFromTextureList(items.Where(t => t != null).Select(t => t!).ToList());   // rebuild the name→texture lookup
 
             var shaders = d?.ShaderGroup?.Shaders?.data_items;
             if (shaders != null)
@@ -1597,133 +1886,6 @@ public partial class PreviewPage : Page
         return list[Math.Clamp(_selectedTexIndex, 0, list.Count - 1)];
     }
 
-    // Small modal: pick the working resolution for the Photoshop export. Returns null if cancelled.
-    private int? PickEditResolution()
-    {
-        int? choice = null;
-        var win = new Window
-        {
-            Title = "Arbeitsauflösung",
-            Width = 360, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Window.GetWindow(this),
-            ResizeMode = ResizeMode.NoResize,
-            Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#0A0A0F")!,
-            WindowStyle = WindowStyle.ToolWindow,
-        };
-        var sp = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
-        sp.Children.Add(new System.Windows.Controls.TextBlock
-        {
-            Text = "In welcher Auflösung möchtest du arbeiten?",
-            Foreground = System.Windows.Media.Brushes.White,
-            FontSize = 14, Margin = new Thickness(0, 0, 0, 16), TextWrapping = TextWrapping.Wrap
-        });
-        foreach (var (label, value) in new[] { ("1024 × 1024", 1024), ("2048 × 2048  (empfohlen)", 2048), ("4096 × 4096  (Hero)", 4096) })
-        {
-            var b = new System.Windows.Controls.Button
-            {
-                Content = label, Height = 40, Margin = new Thickness(0, 0, 0, 8),
-                Cursor = System.Windows.Input.Cursors.Hand, FontSize = 14,
-                Foreground = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(0),
-                Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#1A1A26")!,
-            };
-            int v = value;
-            b.Click += (_, _) => { choice = v; win.DialogResult = true; };
-            sp.Children.Add(b);
-        }
-        win.Content = sp;
-        win.ShowDialog();
-        return choice;
-    }
-
-    private void EditInPhotoshop_Click(object sender, RoutedEventArgs e)
-    {
-        var tex = SelectedTex();
-        if (tex == null || !File.Exists(tex.FilePath))
-        {
-            MessageBox.Show("Dieses Teil hat keine Textur zum Bearbeiten.", "Keine Textur",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var d = _selectedDrawable;
-        if (d == null) return;
-
-        // Let the user choose the working resolution before exporting to Photoshop.
-        var res = PickEditResolution();
-        if (res == null) return;                  // cancelled
-        PhotoshopBridge.EditResolution = res.Value;
-
-        var key = LiveKeyOf(d);
-        if (_sessions.TryGetValue(key, out var old))   // restart this part's session
-        {
-            _pedsForm?.RemoveLiveTexture(key);
-            try { old.Bridge.Dispose(); } catch { }
-            _sessions.Remove(key);
-        }
-
-        // New-variant workflow (custom items): duplicate the selected variant NOW and edit the COPY,
-        // so clicking "In Photoshop bearbeiten" immediately yields a new variant and the chosen
-        // texture is never altered. (Vanilla parts edit directly and are saved via "Als neues Item".)
-        int createdVariantIndex = -1;
-        if (IsCustomItem(d) && d.Textures.Count < 26)
-        {
-            try
-            {
-                var workDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "GustavosClothes", "workingcopies");
-                Directory.CreateDirectory(workDir);
-                var dup = Path.Combine(workDir, $"{Path.GetFileNameWithoutExtension(tex.FilePath)}_var{DateTime.Now:HHmmssfff}.ytd");
-                File.Copy(tex.FilePath, dup, true);
-                d.Textures.Add(new ClothTexture { FilePath = dup, Index = d.Textures.Count });
-                createdVariantIndex = d.Textures.Count - 1;
-                _selectedTexIndex = createdVariantIndex;
-                PopulateVariants(d);
-                _suppressVariantEvent = true;
-                VariantSelector.SelectedIndex = _selectedTexIndex;
-                _suppressVariantEvent = false;
-                PersistTexturesIfCustom(d);
-                tex = d.Textures[createdVariantIndex];   // from here on we edit the NEW variant
-            }
-            catch { createdVariantIndex = -1; }
-        }
-
-        var bridge = new PhotoshopBridge();
-        var png = bridge.StartEditing(tex.FilePath, key);   // writes "<key>.dds" → per-part live
-        if (png == null)
-        {
-            // Roll back the variant we just created so a failed export doesn't leave an orphan.
-            if (createdVariantIndex >= 0 && createdVariantIndex < d.Textures.Count)
-            {
-                d.Textures.RemoveAt(createdVariantIndex);
-                for (int i = 0; i < d.Textures.Count; i++) d.Textures[i].Index = i;
-                _selectedTexIndex = Math.Max(0, d.Textures.Count - 1);
-                PopulateVariants(d);
-                PersistTexturesIfCustom(d);
-            }
-            try { bridge.Dispose(); } catch { }
-            MessageBox.Show("Die Textur konnte nicht zum Bearbeiten exportiert werden.", "Fehler",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
-        }
-
-        // Folder mode: the renderer picks up "<partName>.dds" per worn part → several parts can
-        // be edited at the same time without bleeding onto each other.
-        _pedsForm?.SetLiveTexturePath(bridge.LiveFolder);
-        _sessions[key] = new EditSession { Bridge = bridge, Drawable = d, LiveKey = key, TexIndex = _selectedTexIndex };
-        ApplyPsButton.IsEnabled = true;
-        SetLoadStatus($"Bearbeite „{d.Name}\" in Photoshop — du kannst Kategorie wechseln und weitere Teile parallel bearbeiten.");
-
-        MessageBox.Show(
-            "Die Textur ist in Photoshop geöffnet.\n\n" +
-            "Bearbeite sie und SPEICHERE (Strg+S) — die 3D-Vorschau aktualisiert sich live.\n" +
-            "Du kannst jetzt die Kategorie wechseln, ein weiteres Teil wählen und ebenfalls\n" +
-            "„In Photoshop bearbeiten\" — beide laufen parallel.\n\n" +
-            "Fertig? Wähle das jeweilige Teil und klicke „Bearbeitung übernehmen\".\n" +
-            "Du bearbeitest eine NEUE Variante — die vorher gewählte Textur bleibt unverändert erhalten.",
-            "In Photoshop bearbeiten", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-
     private void ImportTexture_Click(object sender, RoutedEventArgs e)
     {
         var drawable = _selectedDrawable;
@@ -1741,7 +1903,8 @@ public partial class PreviewPage : Page
             "GustavosClothes", "workingcopies");
         Directory.CreateDirectory(workDir);
 
-        var workPath = Path.Combine(workDir, $"{Path.GetFileNameWithoutExtension(drawable.Name)}_{DateTime.Now:HHmmss}.ytd");
+        var workPath = Path.Combine(workDir,
+            $"{Path.GetFileNameWithoutExtension(drawable.Name)}_{Guid.NewGuid():N}.ytd");
 
         // Replace the texture using the ORIGINAL diffuse name so it binds to the model's shader,
         // and start from the original .ytd so any normal/specular maps are preserved.
@@ -1778,16 +1941,7 @@ public partial class PreviewPage : Page
                 AppState.SaveBuildList();
             }
 
-            // If a Photoshop session is still active for this part, dispose the bridge now.
-            // Bridge.Dispose() deletes the live .dds from disk — otherwise RenderSelectedItem
-            // finds the file on the next frame, re-loads it, and overwrites our import.
             var importEvictKey = Path.GetFileNameWithoutExtension(drawable.FilePath);
-            if (_sessions.TryGetValue(importEvictKey, out var activeSession))
-            {
-                try { activeSession.Bridge.Dispose(); } catch { }
-                _sessions.Remove(importEvictKey);
-                UpdateApplyButton();
-            }
 
             // Evict the old drawable + texture from CodeWalker's render dicts before re-pushing.
             // Without this, the renderer may keep using a cached GPU texture under the same name
@@ -1818,21 +1972,6 @@ public partial class PreviewPage : Page
         }
     }
 
-    private void ApplyEditedTexture_Click(object sender, RoutedEventArgs e)
-    {
-        var d = _selectedDrawable;
-        if (d == null) return;
-        if (!_sessions.TryGetValue(LiveKeyOf(d), out var s))
-        {
-            SetLoadStatus("Für dieses Teil läuft keine Photoshop-Bearbeitung.");
-            return;
-        }
-        int baked = Math.Clamp(s.TexIndex, 0, Math.Max(0, d.Textures.Count - 1));
-        BakeSession(s, reload: true);
-        UpdateApplyButton();
-        SetLoadStatus($"Bearbeitung von „{d.Name}\" in Variante {(char)('A' + baked)} gespeichert (Original-Variante bleibt erhalten).");
-    }
-
     // ── Push drawable to renderer ───────────────────────────────────────────────
 
     // texIndex: which texture variant to render. null = the globally selected one (_selectedTexIndex)
@@ -1842,6 +1981,9 @@ public partial class PreviewPage : Page
     {
         if (_pedsForm?.Renderer == null || _pedsForm.IsDisposed) return;
         if (!File.Exists(drawable.FilePath)) return;
+
+        var activeIndex = texIndex ?? _selectedTexIndex;
+        ClothingWorkbenchState.SetSelection(drawable, drawable.Textures.ElementAtOrDefault(activeIndex));
 
         try
         {
@@ -2093,6 +2235,61 @@ public partial class PreviewPage : Page
             int max = form!.GcGetComponentCount(idx) - 1;
             label.Text = max < 0 ? "— keine Varianten —" : $"{cur:D3} / {max:D3}";
         }
+    }
+
+    // Remembers the chosen arm (uppr) index per Top, so the build can emit the matching arms.
+    private readonly Dictionary<string, int> _armsForTop = new();
+    private bool _suppressArms;
+
+    /// <summary>The user's chosen arm (uppr) index for a Top, if set (else null). Used by the build.</summary>
+    public int? GetArmsForTop(ClothDrawable top)
+        => top != null && _armsForTop.TryGetValue(top.FilePath, out var v) ? v : (int?)null;
+
+    private void SetupArmsPanel(bool show, ClothDrawable? drawable)
+    {
+        if (ArmsPanel == null) return;
+        ArmsPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show || drawable == null) return;
+
+        var form = _pedsForm;
+        int max = (form != null && !form.IsDisposed && form.GcPedLoaded) ? form.GcGetComponentCount(3) - 1 : -1;
+        if (max < 0)
+        {
+            ArmsLabel.Text = "Arme (uppr): — Ped nicht geladen —";
+            ArmsSlider.IsEnabled = false;
+            return;
+        }
+        ArmsSlider.IsEnabled = true;
+
+        // IMPORTANT: do NOT auto-change the arms. Guessing an uppr index breaks the body on most tops
+        // (wrong variant → transparent/invisible limbs). Reflect the CURRENT arm value; only an explicit
+        // ◀ ▶ / slider action changes it. Re-apply only a choice the user previously made for THIS top.
+        bool hasSaved = _armsForTop.TryGetValue(drawable.FilePath, out var saved);
+        int value = Math.Clamp(hasSaved ? saved : _pedUpperCurrent, 0, max);
+
+        _suppressArms = true;
+        ArmsSlider.Maximum = max;
+        ArmsSlider.Value = value;
+        _suppressArms = false;
+        ArmsLabel.Text = $"Arme (uppr): {value:D3} / {max:D3}";
+        if (hasSaved) ApplyArms(value, max, drawable);   // restore the user's earlier fix for this top
+    }
+
+    private void ApplyArms(int value, int max, ClothDrawable? drawable)
+    {
+        var form = _pedsForm;
+        if (form == null || form.IsDisposed || !form.GcPedLoaded) return;
+        _pedUpperCurrent = Math.Clamp(value, 0, Math.Max(0, max));
+        form.SetComponentPublic(3, _pedUpperCurrent);
+        ArmsLabel.Text = $"Arme (uppr): {_pedUpperCurrent:D3} / {max:D3}";
+        if (UpperLabel != null) UpperLabel.Text = $"{_pedUpperCurrent:D3} / {max:D3}";
+        if (drawable != null) _armsForTop[drawable.FilePath] = _pedUpperCurrent;
+    }
+
+    private void Arms_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressArms || ArmsSlider == null) return;
+        ApplyArms((int)ArmsSlider.Value, (int)ArmsSlider.Maximum, _selectedDrawable);
     }
 
     private void StepPedComponent(int compIdx, ref int current, TextBlock label, int delta)

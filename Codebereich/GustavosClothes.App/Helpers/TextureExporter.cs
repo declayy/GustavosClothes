@@ -41,8 +41,8 @@ public static class TextureExporter
             var tex = ytd?.TextureDict?.Textures?.data_items?.FirstOrDefault(t => t != null);
             if (tex == null) return;
 
-            var dds = DDSIO.GetDDSFile(tex);
-            using var img = new MagickImage(dds);
+            using var img = NativeTexture.ToMagickImage(tex);   // native decode (no DDSIO)
+            if (img == null) return;
             img.Format = MagickFormat.Png;
 
             Directory.CreateDirectory(BuildedDir);
@@ -50,6 +50,27 @@ public static class TextureExporter
             img.Write(Path.Combine(BuildedDir, name + ".png"));
         }
         catch { /* a preview PNG is best-effort — never fail the build over it */ }
+    }
+
+    /// <summary>Decode a .ytd's first (diffuse) texture to a full-resolution temp PNG and return its
+    /// path (null on failure). Used to make GTA clothing textures editable in the layer editor —
+    /// ImageMagick cannot read the .ytd container directly.</summary>
+    public static string? DecodeYtdToTempPng(string? ytdPath)
+    {
+        if (string.IsNullOrWhiteSpace(ytdPath) || !File.Exists(ytdPath)) return null;
+        try
+        {
+            var ytd = LoadYtd(ytdPath);
+            var tex = ytd?.TextureDict?.Textures?.data_items?.FirstOrDefault(t => t != null);
+            if (tex == null) return null;
+            using var img = NativeTexture.ToMagickImage(tex);   // native decode (no DDSIO)
+            if (img == null) return null;
+            img.Format = MagickFormat.Png32;
+            var outP = Path.Combine(Path.GetTempPath(), "gc_edit_" + Guid.NewGuid().ToString("N") + ".png");
+            img.Write(outP);
+            return outP;
+        }
+        catch { return null; }
     }
 
     // Built .ytd files are saved as RPF resources; load raw first, else decompress as a resource.

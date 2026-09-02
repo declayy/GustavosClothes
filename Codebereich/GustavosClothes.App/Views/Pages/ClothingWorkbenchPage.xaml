@@ -1,0 +1,64 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.ClothingWorkbenchPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}">
+    <Grid Margin="16,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="KLEIDUNG / WERKSTATT" Style="{StaticResource PageTitleStyle}"/>
+                <TextBlock Text="Asset auswählen, am Ped anprobieren, Textur gestalten und direkt als Resource bauen."
+                           Style="{StaticResource PageSubtitleStyle}" Margin="0,3,0,0"/>
+            </StackPanel>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,8"
+                    Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                    <TextBlock x:Name="WorkbenchStatusText" Text="ANPROBE · BEREIT" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{StaticResource BrandAccentBrush}"/>
+                    <TextBlock x:Name="WorkbenchAssetText" Text="Kein Asset ausgewählt" FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="WorkbenchSourceText" Text="" FontSize="9"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="ContextColumn" Width="250"/></Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#0E0A14" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
+                <StackPanel>
+                    <TextBlock Text="WORKFLOW" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="8,4,0,10"/>
+                    <Button x:Name="TryOnTab" Content="Anprobe &amp; Archiv" Click="ToolTab_Click" Tag="preview" Style="{StaticResource WorkbenchRailActiveStyle}"/>
+                    <Button x:Name="AssetsTab" Content="Eigene importieren" Click="ToolTab_Click" Tag="drawables" Style="{StaticResource WorkbenchRailStyle}"/>
+                    <Button x:Name="TextureTab" Content="Textur-Editor" Click="ToolTab_Click" Tag="texeditor" Style="{StaticResource WorkbenchRailStyle}"/>
+                    <Button x:Name="EmbroideryTab" Content="Stickerei" Click="ToolTab_Click" Tag="embroidery" Style="{StaticResource WorkbenchRailStyle}"/>
+                    <Button x:Name="BuildTab" Content="Build &amp; Export" Click="ToolTab_Click" Tag="build" Style="{StaticResource WorkbenchRailStyle}"/>
+                    <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="8,14"/>
+                    <TextBlock Text="AKTIONEN" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="8,0,0,8"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Margin="10,0" Background="{StaticResource BgDeepBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
+                    BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                <Grid>
+                    <Border Background="#0E0A14" Height="38" VerticalAlignment="Top" Panel.ZIndex="2" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,0,1">
+                        <DockPanel Margin="12,0">
+                            <TextBlock Text="CLOTHING WORKSPACE" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
+                            <TextBlock x:Name="CenterContextText" Text="Anprobe" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </DockPanel>
+                    </Border>
+                    <Frame x:Name="ToolFrame" NavigationUIVisibility="Hidden" Margin="0,38,0,0"/>
+                </Grid>
+            </Border>
+
+            <Border x:Name="ContextInspector" Grid.Column="2" Background="#0E0A14" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Frame x:Name="AssetFrame" NavigationUIVisibility="Hidden"/>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

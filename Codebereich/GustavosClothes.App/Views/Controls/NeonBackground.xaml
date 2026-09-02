@@ -1,0 +1,59 @@
+<UserControl x:Class="GustavosClothes.App.Views.Controls.NeonBackground"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False">
+    <Grid ClipToBounds="True" Background="#07060D">
+        <!-- Aurora: soft blurred colour blobs drifting slowly -->
+        <Canvas x:Name="Aurora">
+            <Ellipse Width="1000" Height="1000" Canvas.Left="-260" Canvas.Top="-320" Opacity="0.55">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#8B34D6" Offset="0"/><GradientStop Color="#008B34D6" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="130" RenderingBias="Performance"/></Ellipse.Effect>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="T1"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="920" Height="920" Canvas.Left="900" Canvas.Top="-260" Opacity="0.5">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#FF3EA5" Offset="0"/><GradientStop Color="#00FF3EA5" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="130" RenderingBias="Performance"/></Ellipse.Effect>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="T2"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="880" Height="880" Canvas.Left="380" Canvas.Top="520" Opacity="0.42">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2E8CFF" Offset="0"/><GradientStop Color="#002E8CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="140" RenderingBias="Performance"/></Ellipse.Effect>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="T3"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="620" Height="620" Canvas.Left="1180" Canvas.Top="360" Opacity="0.34">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#4FE0E0" Offset="0"/><GradientStop Color="#004FE0E0" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="120" RenderingBias="Performance"/></Ellipse.Effect>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="T4"/></Ellipse.RenderTransform>
+            </Ellipse>
+        </Canvas>
+
+        <!-- Particle field (built + animated in code-behind) -->
+        <Canvas x:Name="Particles"/>
+
+        <!-- top-to-bottom vignette so content reads over the glow -->
+        <Rectangle>
+            <Rectangle.Fill>
+                <RadialGradientBrush GradientOrigin="0.5,0.0" Center="0.5,0.0" RadiusX="1.1" RadiusY="0.9">
+                    <GradientStop Color="#0007060D" Offset="0.5"/><GradientStop Color="#8C07060D" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+    </Grid>
+
+    <UserControl.Triggers>
+        <EventTrigger RoutedEvent="Loaded">
+            <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                    <DoubleAnimation Storyboard.TargetName="T1" Storyboard.TargetProperty="X" To="150" Duration="0:0:15"/>
+                    <DoubleAnimation Storyboard.TargetName="T1" Storyboard.TargetProperty="Y" To="110" Duration="0:0:19"/>
+                    <DoubleAnimation Storyboard.TargetName="T2" Storyboard.TargetProperty="X" To="-140" Duration="0:0:18"/>
+                    <DoubleAnimation Storyboard.TargetName="T2" Storyboard.TargetProperty="Y" To="150" Duration="0:0:22"/>
+                    <DoubleAnimation Storyboard.TargetName="T3" Storyboard.TargetProperty="X" To="120" Duration="0:0:21"/>
+                    <DoubleAnimation Storyboard.TargetName="T3" Storyboard.TargetProperty="Y" To="-130" Duration="0:0:17"/>
+                    <DoubleAnimation Storyboard.TargetName="T4" Storyboard.TargetProperty="X" To="-110" Duration="0:0:20"/>
+                    <DoubleAnimation Storyboard.TargetName="T4" Storyboard.TargetProperty="Y" To="120" Duration="0:0:24"/>
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </UserControl.Triggers>
+</UserControl>

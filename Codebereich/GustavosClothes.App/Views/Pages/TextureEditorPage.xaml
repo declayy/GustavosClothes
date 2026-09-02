@@ -1,159 +1,33 @@
 <Page x:Class="GustavosClothes.App.Views.Pages.TextureEditorPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="{StaticResource PageBackgroundBrush}">
-
-    <Grid Margin="28,24">
+      xmlns:ctrl="clr-namespace:GustavosClothes.App.Views.Controls"
+      Background="{StaticResource PageBackgroundBrush}"
+      FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Textur-Editor" FontSize="22" FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}"/>
-                <TextBlock x:Name="StatusText" VerticalAlignment="Bottom" Margin="14,0,0,3"
-                           FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"/>
-            </StackPanel>
-            <TextBlock Text="Decals/Logos/Patches auf eine Fläche legen, stylen und als GTA-Textur (.ytd) exportieren."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+        <StackPanel Grid.Row="0" Margin="16,12,16,10">
+            <TextBlock Text="TEXTUR-EDITOR" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"
+                       Text="Basis laden oder in der Anprobe eine Variante wählen."/>
         </StackPanel>
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="400"/>
-            </Grid.ColumnDefinitions>
+        <ctrl:ProEditorControl x:Name="Editor" Grid.Row="1"/>
 
-            <!-- Preview -->
-            <Border Grid.Column="0" CornerRadius="14" Background="{StaticResource BgCardBrush}" Margin="0,0,16,0"
-                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                <Border Margin="16" CornerRadius="10" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True"
-                        BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
-                    <Grid>
-                        <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    MaxWidth="340">
-                            <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="46"
-                                       HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" Opacity="0.55"/>
-                            <TextBlock Text="Leinwand bereit" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,0"
-                                       HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
-                            <TextBlock Text="Basis-Farbe wählen und „＋ Decal hinzufügen“ klicken, um dein erstes Motiv zu platzieren."
-                                       FontSize="12.5" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"
-                                       Foreground="{StaticResource TextMutedBrush}"/>
-                        </StackPanel>
-                        <Image x:Name="PreviewImage" Stretch="Uniform" Margin="18"
-                               RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
-                    </Grid>
-                </Border>
-            </Border>
-
-            <!-- Controls -->
-            <Border Grid.Column="1" CornerRadius="14" Background="{StaticResource BgCardBrush}"
-                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,16">
-                    <StackPanel>
-                        <TextBlock Text="BASIS-FLÄCHE" FontSize="10" FontWeight="SemiBold" Margin="2,0,0,7"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <ComboBox x:Name="GarmentCombo" SelectionChanged="Garment_Changed">
-                            <ComboBoxItem Content="Schwarz" IsSelected="True"/>
-                            <ComboBoxItem Content="Weiß"/>
-                            <ComboBoxItem Content="Navy"/>
-                            <ComboBoxItem Content="Grau"/>
-                            <ComboBoxItem Content="Rot"/>
-                        </ComboBox>
-                        <Button Content="🖼  Basis-Bild laden (Garment-Diffuse)" Style="{StaticResource GhostButtonStyle}"
-                                HorizontalAlignment="Stretch" Margin="0,7,0,0" Click="LoadBase_Click"/>
-
-                        <TextBlock Text="EBENEN" FontSize="10" FontWeight="SemiBold" Margin="2,16,0,7"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <Button Content="＋ Decal hinzufügen" Style="{StaticResource PrimaryButtonStyle}"
-                                HorizontalAlignment="Stretch" Click="AddDecal_Click"/>
-                        <ListBox x:Name="LayersList" Height="118" Margin="0,8,0,0"
-                                 Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
-                                 BorderThickness="1" Foreground="{StaticResource TextPrimaryBrush}"
-                                 DisplayMemberPath="Name" SelectionChanged="LayersList_SelectionChanged"/>
-                        <Button x:Name="RemoveLayerBtn" Content="🗑 Ebene entfernen" Style="{StaticResource GhostButtonStyle}"
-                                HorizontalAlignment="Stretch" Margin="0,7,0,0" IsEnabled="False" Click="RemoveLayer_Click"/>
-
-                        <!-- Selected layer -->
-                        <Border x:Name="PropPanel" IsEnabled="False" Margin="0,16,0,0">
-                            <StackPanel>
-                                <TextBlock Text="AUSGEWÄHLTE EBENE" FontSize="10" FontWeight="SemiBold" Margin="2,0,0,7"
-                                           Foreground="{StaticResource TextMutedBrush}"/>
-
-                                <CheckBox x:Name="VisibleCheck" Content="Sichtbar" IsChecked="True"
-                                          Foreground="{StaticResource TextSecondaryBrush}" Click="VisibleOrStyle_Changed"/>
-
-                                <DockPanel Margin="0,10,0,0">
-                                    <TextBlock Text="Position X" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                    <TextBlock x:Name="PosXVal" Text="0" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                                </DockPanel>
-                                <Slider x:Name="PosXSlider" Minimum="0" Maximum="1024" ValueChanged="LayerProp_Changed"/>
-                                <DockPanel>
-                                    <TextBlock Text="Position Y" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                    <TextBlock x:Name="PosYVal" Text="0" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                                </DockPanel>
-                                <Slider x:Name="PosYSlider" Minimum="0" Maximum="1024" ValueChanged="LayerProp_Changed"/>
-                                <DockPanel>
-                                    <TextBlock Text="Skalierung" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                    <TextBlock x:Name="ScaleVal" Text="100 %" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                                </DockPanel>
-                                <Slider x:Name="ScaleSlider" Minimum="0.05" Maximum="2" Value="1" ValueChanged="LayerProp_Changed"/>
-                                <DockPanel>
-                                    <TextBlock Text="Rotation" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                    <TextBlock x:Name="RotVal" Text="0°" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                                </DockPanel>
-                                <Slider x:Name="RotSlider" Minimum="-180" Maximum="180" Value="0" ValueChanged="LayerProp_Changed"/>
-                                <DockPanel>
-                                    <TextBlock Text="Deckkraft" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                    <TextBlock x:Name="OpacityVal" Text="100 %" FontSize="10" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                                </DockPanel>
-                                <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" ValueChanged="LayerProp_Changed"/>
-
-                                <TextBlock Text="Blend-Modus" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,4"/>
-                                <ComboBox x:Name="BlendCombo" SelectionChanged="Blend_Changed"/>
-
-                                <TextBlock Text="EFFEKTE" FontSize="10" FontWeight="SemiBold" Margin="2,14,0,7"
-                                           Foreground="{StaticResource TextMutedBrush}"/>
-                                <CheckBox x:Name="StrokeCheck" Content="Kontur (weiß)" Foreground="{StaticResource TextSecondaryBrush}"
-                                          Click="VisibleOrStyle_Changed"/>
-                                <CheckBox x:Name="ShadowCheck" Content="Schlagschatten" Margin="0,5,0,0"
-                                          Foreground="{StaticResource TextSecondaryBrush}" Click="VisibleOrStyle_Changed"/>
-                                <CheckBox x:Name="GlowCheck" Content="Glow" Margin="0,5,0,0"
-                                          Foreground="{StaticResource TextSecondaryBrush}" Click="VisibleOrStyle_Changed"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Height="1" Background="{StaticResource TextMutedBrush}" Opacity="0.25" Margin="0,14"/>
-
-                        <Button x:Name="ExportYtdBtn" Content="⬇  Als GTA-Textur (.ytd) exportieren"
-                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
-                                IsEnabled="False" Click="ExportYtd_Click"/>
-                        <Button x:Name="ExportPngBtn" Content="⬇  Als PNG speichern" Margin="0,7,0,0"
-                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
-                                IsEnabled="False" Click="ExportPng_Click"/>
-
-                        <TextBlock Text="ALS FIVEM-RESOURCE" FontSize="10" FontWeight="SemiBold" Margin="2,18,0,7"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <ComboBox x:Name="ResKindCombo">
-                            <ComboBoxItem Content="Generisch" IsSelected="True"/>
-                            <ComboBoxItem Content="Waffen-Skin"/>
-                            <ComboBoxItem Content="Fahrzeug (Auto / Flug)"/>
-                        </ComboBox>
-                        <TextBox x:Name="ResNameBox" Text="gae_skin" Margin="0,7,0,0"
-                                 Style="{StaticResource ModernTextBoxStyle}" ToolTip="Resource-/Ordnername"/>
-                        <Button x:Name="PackResourceBtn" Content="📦  Als Resource verpacken" Margin="0,7,0,0"
-                                Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
-                                IsEnabled="False" Click="PackResource_Click"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-        </Grid>
+        <Border Grid.Row="2" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
+                BorderThickness="0,1,0,0" Padding="16,10">
+            <WrapPanel Orientation="Horizontal">
+                <Button Content="Basis-Bild laden" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="LoadFile_Click"/>
+                <Button Content="Aktuelle Anprobe-Textur übernehmen" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="LoadCurrentAsset_Click"/>
+                <Button Content="In Anprobe übernehmen" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="ApplyToVariant_Click"/>
+                <Button Content="Als .ytd exportieren" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="ExportYtd_Click"/>
+                <Button Content="Als PNG speichern" Style="{StaticResource GhostButtonStyle}" Click="ExportPng_Click"/>
+            </WrapPanel>
+        </Border>
     </Grid>
 </Page>

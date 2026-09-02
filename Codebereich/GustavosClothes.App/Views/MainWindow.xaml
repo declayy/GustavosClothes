@@ -1,17 +1,24 @@
 <Window x:Class="GustavosClothes.App.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="GustavosAssetEditor" Height="1040" Width="1660"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2006"
+        xmlns:ctl="clr-namespace:GustavosClothes.App.Views.Controls"
+        mc:Ignorable="d"
+        Title="GustavosMultiTool — 3D Command Center" Height="1040" Width="1660"
         Icon="/Assets/icon.ico"
         MinHeight="760" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
-        WindowStyle="None" AllowsTransparency="False"
+        WindowState="Maximized"
+        WindowStyle="None" AllowsTransparency="True"
         FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI"
-        Background="{StaticResource BgDeepBrush}">
+        Background="Transparent"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType">
 
     <Window.Resources>
-        <!-- Window caption buttons: flat, with a clear hover fill. Close goes red on hover. -->
+        <!-- ═══ WINDOW CHROME ═══ -->
+        <!-- Glass-morphism caption buttons with subtle violet glow on hover -->
         <Style x:Key="CaptionButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="44"/>
             <Setter Property="Height" Value="32"/>
@@ -24,12 +31,38 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="6">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="6" Margin="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="4" ShadowDepth="0" Color="#000000" Opacity="0.3"/>
+                            </Border.Effect>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#2E1E3A"/>
+                                <Setter TargetName="bg" Property="Opacity" Value="0.95"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#3A2A4F"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Glowing close button - red on hover -->
+        <Style x:Key="CaptionCloseStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="6" Margin="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Background" Value="#2EFFFFFF"/>
+                                <Setter TargetName="bg" Property="Background" Value="#F0563E"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -37,23 +70,62 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- Compact ghost button for the title-bar project actions (Neu / Öffnen / Speichern). -->
-        <Style x:Key="TitleActionStyle" TargetType="Button">
+
+        <!-- Maximize/restore button -->
+        <Style x:Key="CaptionMaxStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="6" Margin="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#4A3A6A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Active category - highlighted with violet border -->
+        <Style x:Key="TopCatActiveStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="#1F1838" CornerRadius="10"
+                                BorderThickness="0,0,0,3" BorderBrush="{StaticResource BrandPrimaryBrush}" Padding="14,8">
+                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RailCategoryStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="8,2"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="7" Padding="11,5">
-                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        <Border x:Name="railItem" Background="{TemplateBinding Background}" CornerRadius="10"
+                                BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="4" ShadowDepth="2" Color="#000000" Opacity="0.2"/>
+                            </Border.Effect>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Background" Value="#1A1A26"/>
+                                <Setter TargetName="railItem" Property="Background" Value="#1F122A"/>
+                                <Setter TargetName="railItem" Property="BorderBrush" Value="{StaticResource BrandAccentBrush}"/>
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -61,43 +133,41 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="CaptionCloseStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+
+        <Style x:Key="RailCategoryActiveStyle" TargetType="Button" BasedOn="{StaticResource RailCategoryStyle}">
+            <Setter Property="Background" Value="#2A1A3A"/>
+            <Setter Property="Foreground" Value="{StaticResource BrandAccentBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="6">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10"
+                                BorderBrush="{StaticResource BrandPrimaryBrush}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Background" Value="#E53935"/>
-                                <Setter Property="Foreground" Value="White"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </Window.Resources>
 
-    <Border CornerRadius="0" ClipToBounds="True" Background="{StaticResource WindowBackgroundBrush}">
+    <Border CornerRadius="0" ClipToBounds="True" Background="{StaticResource WindowBackgroundBrush}"
+            MouseMove="Root_MouseMove">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="44"/>
+                <RowDefinition x:Name="TopBarRowDef" Height="0"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="26"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="228"/>
+                <ColumnDefinition x:Name="SubNavColDef" Width="212"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Ambient violet glow (top-right) — replaces the artwork; adds depth without noise. -->
-            <Rectangle Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="-1"
-                       Fill="{StaticResource AmbientGlowBrush}" IsHitTestVisible="False"/>
+            <!-- Living Neon-Glass backdrop: drifting aurora blobs + glow-particle field. -->
+            <ctl:NeonBackground Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="-1"/>
 
             <!-- First-run onboarding overlay -->
-            <Border x:Name="OnboardingOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="998"
+            <Border x:Name="OnboardingOverlay" Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="998"
                     Background="#D9050409" Visibility="Collapsed">
                 <Border Width="560" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Background="#F212121A" CornerRadius="16" BorderBrush="#3A3358" BorderThickness="1"
@@ -120,153 +190,122 @@
             </Border>
 
             <!-- Toast notifications (top-right overlay; does not block clicks) -->
-            <ItemsControl x:Name="ToastHost" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="999"
+            <ItemsControl x:Name="ToastHost" Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="999"
                           HorizontalAlignment="Right" VerticalAlignment="Top"
-                          Margin="0,58,22,0" IsHitTestVisible="False">
+                          Margin="0,68,22,0" IsHitTestVisible="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
 
             <!-- ══════════════════════════════════════════
-                 TITLE BAR
+                 TOP CATEGORY BAR — the 7 primary buttons + Window Controls
             ══════════════════════════════════════════ -->
-            <Border Grid.Row="0" Grid.ColumnSpan="2"
-                    Background="#0C0C14" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,0,1"
-                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                <Grid>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="244,0,0,0">
-                        <TextBlock Text="&#xE7C3;" FontFamily="Segoe MDL2 Assets" FontSize="11"
-                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="ProjectNameText" Text="Kein Projekt"
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center"/>
-
-                        <!-- Project actions -->
-                        <Button Style="{StaticResource TitleActionStyle}" ToolTip="Neues Projekt anlegen"
-                                Margin="18,0,0,0" Click="ProjectNew_Click">
+            <Border x:Name="TopBar" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                    VerticalAlignment="Top" Height="54" Panel.ZIndex="900" Background="#0A0A11"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" MouseLeave="TopBar_MouseLeave"
+                    BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,0,1">
+                <Border.RenderTransform><TranslateTransform x:Name="TopBarT" Y="-60"/></Border.RenderTransform>
+                <Grid Margin="14,8,10,8">
+                    <StackPanel x:Name="TopCategoryBar" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource TopCatStyle}" Click="BackToDashboard_Click"
+                            ToolTip="Zum Dashboard" Margin="0,0,6,0">
+                            <TextBlock Text="☰" FontSize="18" Foreground="{StaticResource BrandAccentBrush}"/>
+                        </Button>
+                        <TextBlock Text="GustavosMultiTool" VerticalAlignment="Center"
+                                    FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}"
+                                    Margin="0,0,14,0"/>
+                        <TextBlock Text="3D COMMAND" VerticalAlignment="Center" FontSize="9" FontWeight="Bold"
+                                   Foreground="{StaticResource BrandAccentBrush}" Margin="0,0,14,0"/>
+                        <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
+                            <TextBlock x:Name="ShellContextText" Text="DASHBOARD" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Border>
+                        <StackPanel x:Name="CategoryItems" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Tag="dashboard" Style="{StaticResource TopCatStyle}" Click="BackToDashboard_Click" ToolTip="Zurück zum Hauptmenü">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="Neu" VerticalAlignment="Center"/>
+                                <Path Data="{StaticResource IcArchive}" Width="15" Height="15" Margin="0,0,7,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Hauptmenü" VerticalAlignment="Center" Foreground="{StaticResource BrandAccentBrush}"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource TitleActionStyle}" ToolTip="Projekt öffnen (.gcproj)" Click="ProjectOpen_Click">
+                        <Border Width="1" Height="20" Background="{StaticResource StrokeBrush}" Margin="8,0,10,0" VerticalAlignment="Center"/>
+                        <Button x:Name="TopKleidung" Tag="kleidung" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="Öffnen" VerticalAlignment="Center"/>
+                                <Path Data="{StaticResource IcClothing}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Kleidung" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource TitleActionStyle}" ToolTip="Projekt speichern (Strg+S)" Click="ProjectSave_Click">
+                        <Button x:Name="TopTattoo" Tag="tattoo" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="Speichern" VerticalAlignment="Center"/>
+                                <Path Data="{StaticResource IcPen}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Tattoo" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="TopFahrzeuge" Tag="fahrzeuge" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcCar}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Fahrzeuge" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TopFlugzeuge" Tag="flugzeuge" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcPlane}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Flugzeuge" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TopArchiv" Tag="archiv" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcArchive}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Archiv" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TopWaffen" Tag="waffen" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcWeapon}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Waffenskins" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TopBoote" Tag="boote" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcBoat}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Boote" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TopMlo" Tag="mlo" Style="{StaticResource TopCatStyle}" Click="TopCat_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcMlo}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="MLOs" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        </StackPanel>
                     </StackPanel>
 
-                    <!-- Window controls -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                VerticalAlignment="Center" Margin="0,0,8,0">
-                        <Border Background="#16161F" CornerRadius="20" Padding="11,5" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="UserBadge" FontSize="12"
-                                       Foreground="{StaticResource BrandAccentBrush}"
-                                       VerticalAlignment="Center"/>
-                        </Border>
+                    <!-- Right side: Settings gear + Window controls -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <!-- Settings Gear Button -->
+                        <Button HorizontalAlignment="Right" Tag="settings" Style="{StaticResource TopCatStyle}"
+                                Click="TopCat_Click" ToolTip="Einstellungen" Margin="0,0,8,0">
+                            <Path Data="{StaticResource IcGear}" Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Button>
+                        
+                        <!-- Window Control Buttons -->
                         <Button Style="{StaticResource CaptionButtonStyle}" Content="&#xE921;"
-                                ToolTip="Minimieren" Click="MinimizeButton_Click"/>
+                                ToolTip="Minimieren" Click="MinimizeButton_Click" Margin="4,0,0,0"/>
                         <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButtonStyle}" Content="&#xE922;"
-                                ToolTip="Maximieren" Click="MaximizeButton_Click"/>
+                                ToolTip="Maximieren" Click="MaximizeButton_Click" Margin="4,0,0,0"/>
                         <Button Style="{StaticResource CaptionCloseStyle}" Content="&#xE8BB;"
-                                ToolTip="Schließen" Click="CloseButton_Click"/>
+                                ToolTip="Schließen" Click="CloseButton_Click" Margin="4,0,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <!-- ══════════════════════════════════════════
-                 ICON NAV RAIL
+                 LEFT SUB-NAV — changes with the selected top category
             ══════════════════════════════════════════ -->
-            <Border Grid.Row="1" Grid.Column="0" Background="#0A0A11"
+            <Border x:Name="SubNav" Grid.Row="1" Grid.Column="0" Background="#0A0A11"
                     BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,1,0">
-                <DockPanel LastChildFill="False">
-                    <!-- Brand -->
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,16,0,8">
-                        <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource BrandGradientBrush}">
-                            <TextBlock Text="G" Foreground="White" FontWeight="Bold" FontSize="17"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
-                            <TextBlock Text="GUSTAVOS" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13.5" FontWeight="Bold"/>
-                            <TextBlock Text="AssetEditor" Foreground="{StaticResource BrandAccentBrush}" FontSize="11" Margin="0,-2,0,0"/>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- Grouped navigation -->
-                    <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0">
-                        <TextBlock Text="START" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavDashboard" Tag="dashboard" Style="{StaticResource NavItemStyle}" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Dashboard" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <TextBlock Text="BIBLIOTHEK" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavDrawables" Tag="drawables" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Teile verwalten, GTA-Archiv laden, eigene .ydd importieren" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Assets" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <TextBlock Text="STUDIOS" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavPreview" Tag="preview" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Anprobe — Teile am 3D-Ped ansehen &amp; anziehen" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Anprobe" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavTexEditor" Tag="texeditor" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Textur-Editor — Decals/Logos/Patches auf eine Fläche legen &amp; stylen" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Textur-Editor" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavEmbroidery" Tag="embroidery" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Stickerei — Bild zu Strickoptik-Patch, als .ytd exportieren" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Stickerei" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <Button x:Name="NavTattoo" Tag="tattoo" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Tattoo — Design auf eine Körper-Basis legen, als .ytd exportieren" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE928;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Tattoo" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <TextBlock Text="AUSGABE" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavBuild" Tag="build" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Build &amp; Export — Server-Resource + Framework-Config bauen" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Build &amp; Export" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavSettings" Tag="settings" Style="{StaticResource NavItemStyle}"
-                                ToolTip="Einstellungen" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/>
-                                <TextBlock Text="Einstellungen" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
+                <DockPanel LastChildFill="True">
                     <!-- License chip (pinned to the sidebar bottom) -->
                     <Border DockPanel.Dock="Bottom" Margin="12,10,12,14" Padding="12,10" CornerRadius="10"
                             Background="#15151F" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
@@ -283,32 +322,42 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+
+                    <!-- Category switching happens via the dashboard, not a persistent rail: a single
+                         "back to dashboard" action here. -->
+                    <Button DockPanel.Dock="Top" Click="BackToDashboard_Click" Style="{StaticResource NavItemStyle}"
+                            Margin="8,12,8,12" ToolTip="Zurück zum Dashboard">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#8592;" FontSize="16" VerticalAlignment="Center" Margin="4,0,12,0"
+                                       Foreground="{StaticResource BrandAccentBrush}"/>
+                            <TextBlock Text="Dashboard" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel x:Name="CategoryRail" Visibility="Collapsed"/>
+
+                    <TextBlock x:Name="SubNavTitle" DockPanel.Dock="Top" Text="KLEIDUNG" Style="{StaticResource NavSectionStyle}"/>
+
+                    <!-- Sub-tabs are generated in code (SelectCategory) for the active top category. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="LeftSubNav" Margin="0,4,0,8"/>
+                    </ScrollViewer>
                 </DockPanel>
             </Border>
 
             <!-- ══════════════════════════════════════════
                  MAIN CONTENT AREA
             ══════════════════════════════════════════ -->
-            <Border Grid.Row="1" Grid.Column="1" Background="Transparent">
-                <Frame x:Name="ContentFrame" NavigationUIVisibility="Hidden"/>
-            </Border>
-
-            <!-- Footer (slim status strip) -->
-            <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
-                    Background="#08080D" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,1,0,0">
-                <Grid Margin="18,0">
-                    <TextBlock VerticalAlignment="Center" FontSize="10.5"
-                               Foreground="{StaticResource TextMutedBrush}">
-                        <Run Text="GustavosAssetEditor"/>
-                        <Run Text="v1.0" Foreground="{StaticResource BrandAccentBrush}"/>
-                    </TextBlock>
-                    <TextBlock x:Name="GlobalStatusText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
-                               TextTrimming="CharacterEllipsis" MaxWidth="760"/>
-                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10.5"
-                               Foreground="{StaticResource TextMutedBrush}"
-                               Text="Made with ♥ for the FiveM community"/>
-                </Grid>
+            <Border x:Name="ContentHost" Grid.Row="1" Grid.Column="1" Background="Transparent">
+                <DockPanel LastChildFill="True">
+                    <!-- Horizontal sub-tab strip: replaces the old left rail; shown only for categories
+                         with more than one tool. Category switching itself happens via the top bar / dashboard. -->
+                    <Border x:Name="SubTabBar" DockPanel.Dock="Top" Visibility="Collapsed"
+                            Background="#0A0A11" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,0,1"
+                            Padding="12,6">
+                        <StackPanel x:Name="TopSubTabs" Orientation="Horizontal"/>
+                    </Border>
+                    <Frame x:Name="ContentFrame" NavigationUIVisibility="Hidden"/>
+                </DockPanel>
             </Border>
 
         </Grid>

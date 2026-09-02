@@ -48,8 +48,7 @@ public static class TextureOptimizer
                 int th = Clamp(NextPow2(h), maxSize);
                 bool needResize = tw != w || th != h;
 
-                var dds = DDSIO.GetDDSFile(tex);
-                var fourcc = FourCc(dds);
+                var fourcc = NativeTexture.FourCcOf(tex.Format);   // read format directly (no DDSIO)
 
                 // DXT1 (no alpha) at the right size is already the smallest form → keep as-is,
                 // without even decoding it.
@@ -59,7 +58,8 @@ public static class TextureOptimizer
                     continue;
                 }
 
-                using var img = new MagickImage(dds);
+                using var img = NativeTexture.ToMagickImage(tex);   // native decode (no DDSIO)
+                if (img == null) { newTextures.Add(tex); continue; }   // unsupported format → keep original untouched
                 // Diffuse clothing textures almost never use real transparency. DXT1 is HALF the
                 // size of DXT5 with no visible quality loss when there is no alpha → use it unless
                 // the texture actually has non-opaque pixels (then DXT5 to preserve transparency).
@@ -113,10 +113,6 @@ public static class TextureOptimizer
             return ytdPath; // never block a build on an optimisation failure
         }
     }
-
-    // FourCC at offset 84 of a DDS header (e.g. "DXT1", "DXT5").
-    private static string FourCc(byte[] dds)
-        => dds.Length < 88 ? "" : Encoding.ASCII.GetString(dds, 84, 4);
 
     // True only if the image has an alpha channel AND some pixels are actually non-opaque.
     // (A DXT5 with a fully-opaque alpha channel can safely become DXT1.)

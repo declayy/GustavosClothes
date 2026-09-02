@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using GustavosClothes.App.Helpers;
+using GustavosClothes.App.Services.Build;
 using GustavosClothes.App.Settings;
 using GustavosClothes.Builder;
 using GustavosClothes.Core.Models;
@@ -13,17 +14,26 @@ namespace GustavosClothes.App.Views.Pages;
 
 public partial class BuildPage : Page, IRefreshablePage
 {
+    public bool HasSuccessfulBuild { get; private set; }
     private List<BuildItem> _parts = new();
 
     public BuildPage()
     {
         InitializeComponent();
+        ClothingWorkbenchState.ContextChanged += (_, _) => Dispatcher.Invoke(UpdateSummary);
         LoadSettings();
         LoadParts();
     }
 
     // Re-pull the current project's drawables when shown (cached page reuse).
-    public void OnShown() => LoadParts();
+    public void OnShown()
+    {
+        var active = ClothingWorkbenchState.CurrentDrawable;
+        if (active != null && !AppState.BuildSelection.Contains(active.FilePath))
+            SelectionSummary.Text = $"Aktive Anprobe: {active.Name} — noch nicht auf der Build-Liste.";
+        LoadParts();
+        UpdateSummary();
+    }
 
     // ── Part selection ──────────────────────────────────────────────────────────
 
@@ -32,8 +42,14 @@ public partial class BuildPage : Page, IRefreshablePage
         // The "only custom" checkbox fires Checked during InitializeComponent (IsChecked="True"),
         // before PartsList exists. Bail out until the page is fully built.
         if (PartsList == null) return;
-
+        
         var project = ProjectState.Current;
+        if (project == null) 
+        { 
+            PartsList.ItemsSource = null;
+            ToastService.Info("Kein Projekt aktiv.");
+            return;
+        }
         var previouslyUnchecked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in _parts)
             if (!p.IsSelected) previouslyUnchecked.Add(p.Drawable.FilePath);
@@ -88,81 +104,34 @@ public partial class BuildPage : Page, IRefreshablePage
     // True = build EVERY colour variant of each item (opt-in checkbox). Default false → ship one.
     private static bool _buildAllVariants;
 
-    // By DEFAULT each item ships ONE colour variant — exactly the one the user picked. We identify it
-    // by TEXTURE PATH first (robust: the build re-resolves drawables from the manifest, where texture
-    // order can shift or a vanilla in-memory import isn't carried — an index would then point at the
-    // wrong/standard texture). If that path isn't on the resolved drawable but the file exists, we
-    // INJECT it (covers a vanilla import). Falls back to the stored index, then the first variant.
-    // Only when "Alle Farbvarianten" is ticked do we keep every variant.
     private static ClothDrawable ReduceToChosenVariant(ClothDrawable d)
     {
-        if (_buildAllVariants) return d;         // user opted into all colourways
-
-        // 0) HIGHEST PRIORITY — what's CURRENTLY WORN on the ped. This is what the user sees and
-        //    expects to build; it wins over any older per-item pin (a build-list entry added while a
-        //    different colour was selected — or before texture-pins existed — would otherwise ship the
-        //    stale/first variant: the "wore variant T, variant A got built" bug).
-        var wornTex = PreviewPage.WornTexturePathFor(d.FilePath);
-        if (!string.IsNullOrEmpty(wornTex)
-            && (d.Textures.Any(t => string.Equals(t.FilePath, wornTex, StringComparison.OrdinalIgnoreCase))
-                || System.IO.File.Exists(wornTex)))
-        {
-            var cw = CloneShell(d);
-            cw.Textures.Add(new ClothTexture { FilePath = wornTex, Index = 0 });
-            return cw;
-        }
-
-        // 1) Exact texture the user chose (by path).
-        if (AppState.BuildVariantTex.TryGetValue(d.FilePath, out var texPath) && !string.IsNullOrEmpty(texPath))
-        {
-            bool onDrawable = d.Textures.Any(t => string.Equals(t.FilePath, texPath, StringComparison.OrdinalIgnoreCase));
-            if (onDrawable || System.IO.File.Exists(texPath))
-            {
-                var c = CloneShell(d);
-                c.Textures.Add(new ClothTexture { FilePath = texPath, Index = 0 });
-                return c;
-            }
-        }
-
-        if (d.Textures.Count <= 1) return d;     // nothing to reduce
-
-        // 2) Stored index, else first.
-        int vi = 0;
-        if (AppState.BuildVariant.TryGetValue(d.FilePath, out var chosen) && chosen >= 0 && chosen < d.Textures.Count)
-            vi = chosen;
-        var clone = CloneShell(d);
-        clone.Textures.Add(new ClothTexture { FilePath = d.Textures[vi].FilePath, Index = 0 });
-        return clone;
+        VariantResolver.BuildAllVariants = _buildAllVariants;
+        return VariantResolver.ReduceToChosenVariant(d);
     }
-
-    // Clone a drawable's metadata WITHOUT textures (the caller adds the chosen one).
-    private static ClothDrawable CloneShell(ClothDrawable d) => new()
-    {
-        FilePath = d.FilePath,
-        Name = d.Name,
-        SourceName = d.SourceName,   // keep original name so the REPLACE build maps the right slot
-        Type = d.Type,
-        Sex = d.Sex,
-        Index = d.Index,
-        HasSkin = d.HasSkin,
-        HidesHair = d.HidesHair,
-        IsHighHeel = d.IsHighHeel,
-        VertexCount = d.VertexCount,
-        FirstPersonModelPath = d.FirstPersonModelPath,
-        ClothPhysicsModelPath = d.ClothPhysicsModelPath,
-    };
-
-    private static bool IsCustom(ClothDrawable d)
-        => ArchiveService.IsUserItemPath(d.FilePath);
+    private static ClothDrawable CloneShell(ClothDrawable d) => VariantResolver.CloneShell(d);
+    private static bool IsCustom(ClothDrawable d) => VariantResolver.IsCustom(d);
 
     private bool _suppressSummaryUpdate;
+    private bool _buildRunning;
 
     private void UpdateSummary()
     {
         if (_suppressSummaryUpdate) return;
         int sel = _parts.Count(p => p.IsSelected);
+        var active = ClothingWorkbenchState.CurrentDrawable;
+        var activeHint = active != null && !AppState.BuildSelection.Contains(active.FilePath)
+            ? $"  · Aktive Anprobe nicht auf Build-Liste: {active.Name}"
+            : string.Empty;
+        int replace = _parts.Count(p => p.IsSelected && p.IsReplace);
+        int addon = sel - replace;
+        var modeHint = sel > 0
+            ? $"  · {addon} Add-on, {replace} Replace · " +
+              (BuildAllVariantsCheck?.IsChecked == true ? "alle Varianten" : "gewählte Variante")
+            : string.Empty;
         SelectionSummary.Text = $"{sel} von {_parts.Count} Teil(en) ausgewählt"
-            + (sel == 0 ? "  —  bitte mindestens ein Teil wählen." : "");
+            + (sel == 0 ? "  —  bitte mindestens ein Teil wählen." : "") + activeHint + modeHint;
+        if (BuildButton != null) BuildButton.IsEnabled = sel > 0 && !_buildRunning;
     }
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
@@ -200,6 +169,34 @@ public partial class BuildPage : Page, IRefreshablePage
         _suppressSummaryUpdate = false;
         LoadParts();
         MainWindow.SetStatus("Build-Liste geleert.");
+    }
+
+    private void AddActiveToBuild_Click(object sender, RoutedEventArgs e)
+    {
+        var active = ClothingWorkbenchState.CurrentDrawable;
+        if (active == null)
+        {
+            ToastService.Info("Wähle zuerst ein Kleidungsstück in der Anprobe.");
+            return;
+        }
+
+        AppState.BuildSelection.Add(active.FilePath);
+        if (ClothingWorkbenchState.CurrentTexture != null)
+        {
+            AppState.BuildVariantTex[active.FilePath] = ClothingWorkbenchState.CurrentTexture.FilePath;
+            var index = active.Textures.IndexOf(ClothingWorkbenchState.CurrentTexture);
+            if (index >= 0) AppState.BuildVariant[active.FilePath] = index;
+        }
+        AppState.SaveBuildList();
+        LoadParts();
+        var added = _parts.FirstOrDefault(item => string.Equals(item.Drawable.FilePath, active.FilePath, StringComparison.OrdinalIgnoreCase));
+        if (added != null)
+        {
+            added.IsSelected = true;
+            PartsList.SelectedItem = added;
+            PartsList.ScrollIntoView(added);
+        }
+        ToastService.Success($"{active.Name} zur Build-Liste hinzugefügt.");
     }
 
     private void LoadSettings()
@@ -283,6 +280,31 @@ public partial class BuildPage : Page, IRefreshablePage
     }
 
     private async void Build_Click(object sender, RoutedEventArgs e)
+    {
+        if (_buildRunning) return;
+        _buildRunning = true;
+        BuildButton.IsEnabled = false;
+        BuildSuccessPanel.Visibility = Visibility.Collapsed;
+        HasSuccessfulBuild = false;
+        try
+        {
+            await BuildCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            BuildButton.IsEnabled = true;
+            ProgressPanel.Visibility = Visibility.Collapsed;
+            Log("[FEHLER] Unerwarteter Build-Fehler: " + ex.Message);
+            ToastService.Error("Build fehlgeschlagen: " + ex.Message);
+        }
+        finally
+        {
+            _buildRunning = false;
+            UpdateSummary();
+        }
+    }
+
+    private async Task BuildCoreAsync()
     {
         var project = ProjectState.Current;
         if (project == null) return;
@@ -497,6 +519,12 @@ public partial class BuildPage : Page, IRefreshablePage
 
         if (result.Success)
         {
+            BuildSuccessPanel.Visibility = Visibility.Visible;
+            HasSuccessfulBuild = true;
+            BuildSuccessPath.Text = OutputPathBox.Text;
+            BuildSuccessFiles.Text = $"{result.OutputFiles.Count} Datei(en) erzeugt.";
+            BuildSuccessServerLine.Text = result.Log.LastOrDefault(line => line.Contains("ensure", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("server.cfg", StringComparison.OrdinalIgnoreCase)) ?? "server.cfg-Zeile im Build-Log prüfen.";
             // Framework "last mile": drop a ready-to-use store.lua / catalog.sql / manifest.json next
             // to the pack so the built items wire straight into illenium/qb/esx. Never fails the build.
             if (FrameworkExportCheck.IsChecked == true)
@@ -525,8 +553,27 @@ public partial class BuildPage : Page, IRefreshablePage
         }
         else
         {
+            CleanupFailedOutputs(result.OutputFiles);
             MessageBox.Show($"Build fehlgeschlagen:\n{result.ErrorMessage}", "Build fehlgeschlagen",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OpenBuildOutput_Click(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(OutputPathBox.Text))
+            Process.Start("explorer.exe", $"\"{OutputPathBox.Text}\"");
+    }
+
+    private static void CleanupFailedOutputs(IEnumerable<string> files)
+    {
+        foreach (var file in files.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+            catch { }
         }
     }
 

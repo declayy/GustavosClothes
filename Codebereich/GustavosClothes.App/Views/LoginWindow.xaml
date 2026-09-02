@@ -14,16 +14,7 @@
 
     <Border CornerRadius="16" ClipToBounds="True">
         <Grid>
-            <!-- Background Image (replace background.jpg with your image) -->
-            <!-- Background: replace background.jpg in Assets/ with your image -->
-            <Image x:Name="BackgroundImage"
-                   Stretch="UniformToFill"
-                   ImageFailed="BackgroundImage_ImageFailed">
-                <Image.Source>
-                    <BitmapImage UriSource="/Assets/GC_BG.png" CreateOptions="IgnoreImageCache"/>
-                </Image.Source>
-            </Image>
-            <!-- Fallback gradient shown when no background image is present -->
+            <!-- Fallback gradient (shown reliably; optional background image removed to avoid load errors) -->
             <Border x:Name="FallbackGradient">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -95,7 +86,7 @@
                             CornerRadius="2">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#7C3AED" Offset="0"/>
+                                <GradientStop Color="#B14CFF" Offset="0"/>
                                 <GradientStop Color="#06B6D4" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>

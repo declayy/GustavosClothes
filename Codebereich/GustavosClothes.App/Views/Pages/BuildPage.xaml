@@ -1,207 +1,289 @@
 <Page x:Class="GustavosClothes.App.Views.Pages.BuildPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="Transparent">
+      xmlns:h="clr-namespace:GustavosClothes.App.Helpers"
+      Background="Transparent"
+      FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI">
+    <Page.Resources>
+        <Style x:Key="SectionHead" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+    </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32,28">
+    <Grid>
+        <!-- Ambient -->
+        <Rectangle Fill="{StaticResource AmbientOrbLeftBrush}" Opacity="0.7" IsHitTestVisible="False"/>
+        <Rectangle Fill="{StaticResource AmbientOrbRightBrush}" Opacity="0.7" IsHitTestVisible="False"/>
 
-            <TextBlock Text="Build &amp; Export" FontSize="22" FontWeight="Bold"
-                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-            <TextBlock Text="Erzeugt server-fertige Kleidungs-Ressourcen (FiveM / alt:V / RageMP)."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,28"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <StackPanel Margin="26,20,26,24">
 
-            <!-- Platform selection -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="Plattform" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
-
-                    <UniformGrid Columns="3" Margin="0,0,0,8">
-                        <RadioButton x:Name="PlatformFiveM" Content="FiveM" IsChecked="True"
-                                     GroupName="Platform"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     FontSize="14" Margin="0,0,8,0" Cursor="Hand"/>
-                        <RadioButton x:Name="PlatformAltV" Content="alt:V"
-                                     GroupName="Platform"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     FontSize="14" Margin="0,0,8,0" Cursor="Hand"/>
-                        <RadioButton x:Name="PlatformRageMP" Content="RageMP"
-                                     GroupName="Platform"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     FontSize="14" Cursor="Hand"/>
-                    </UniformGrid>
-                </StackPanel>
-            </Border>
-
-            <!-- Build options -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="Optionen" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
-
-                    <CheckBox x:Name="AutoSplitCheck" Content="Automatisch aufteilen ab 128 Teilen pro Kategorie"
-                              IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Margin="0,0,0,10" Cursor="Hand"/>
-                    <CheckBox x:Name="BuildAllVariantsCheck" Content="Alle Farbvarianten pro Teil bauen (AUS = nur die gewählte/erste Variante)"
-                              IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Margin="0,0,0,10" Cursor="Hand"/>
-                    <CheckBox x:Name="OptimizeTexturesCheck" Content="Texturen optimieren (Kompression &amp; Mipmaps) — AUS = Originale 1:1 behalten"
-                              IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Margin="0,0,0,10" Cursor="Hand"/>
-
-                    <StackPanel Orientation="Horizontal" Margin="22,0,0,10">
-                        <TextBlock Text="Max. Texturgröße:" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextMutedBrush}" FontSize="13" Margin="0,0,10,0"/>
-                        <ComboBox x:Name="MaxTexSizeCombo" Width="120"
-                                  Background="{StaticResource BgInputBrush}"
-                                  Foreground="{StaticResource TextPrimaryBrush}"
-                                  BorderBrush="{StaticResource TextMutedBrush}">
-                            <ComboBoxItem Content="1024"/>
-                            <ComboBoxItem Content="2048" IsSelected="True"/>
-                            <ComboBoxItem Content="4096 (maximale Qualität)"/>
-                        </ComboBox>
+                <!-- ═══ HEADER + Workflow banner (über FC) ═══ -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IcBuild}" Width="22" Height="22" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.6" VerticalAlignment="Center"/>
+                            <TextBlock Text="BUILDER" FontSize="28" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            <Border Background="#1A1A2E" CornerRadius="6" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="RESOURCE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="Stelle YDD-, YTD- und YLD-Dateien zu einer veröffentlichungsfertigen FiveM-Kleidungsressource zusammen. &#10;Schneller, smarter und visueller als FC Tools — mit Live-Validierung &amp; 3D-Vorschau." FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="16"/>
                     </StackPanel>
+                    <Border Grid.Column="1" Background="#0E0D17" CornerRadius="12" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" Padding="14,10" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#4FB861" VerticalAlignment="Center"/>
+                            <TextBlock Text="Sitzung bereit" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="·  GustavosMultiTool v2.0" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-                    <CheckBox x:Name="GenerateManifestCheck" Content="fxmanifest.lua / resource.cfg erzeugen"
-                              IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Margin="0,0,0,10" Cursor="Hand"/>
+                <!-- Workflow steps (über FC statisch) -->
+                <Border Style="{StaticResource GcDashboardCard}" Padding="16,14" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="VOM ASSET ZUR FERTIGEN RESOURCE" Style="{StaticResource SectionHead}"/>
+                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <!-- Step 1 -->
+                            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                <Border Width="44" Height="44" CornerRadius="22" Background="#1A1324" BorderBrush="{StaticResource BrandPrimaryBrush}" BorderThickness="1.5">
+                                    <Path Data="{StaticResource IcArchive}" Width="18" Height="18" Stretch="Uniform" Stroke="White" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Asset Gallery" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Height="2" Background="{StaticResource WorkflowLineBrush}" VerticalAlignment="Center" Margin="8,0"/>
+                            <!-- Step 2 -->
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                <Border Width="44" Height="44" CornerRadius="10" Background="#0E0D17" BorderBrush="#2A2340" BorderThickness="1">
+                                    <Path Data="{StaticResource IcClothing}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Design &amp; Preview" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                <TextBlock Text="3 verbundene Tools" FontSize="7" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <Border Grid.Column="3" Height="2" Background="{StaticResource WorkflowLineBrush}" VerticalAlignment="Center" Margin="8,0"/>
+                            <!-- Step 3 -->
+                            <StackPanel Grid.Column="4" HorizontalAlignment="Center">
+                                <Border Width="44" Height="44" CornerRadius="10" Background="#0E0D17" BorderBrush="#2A2340" BorderThickness="1">
+                                    <Path Data="{StaticResource IcSearch}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Prüfen" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="5" Height="2" Background="{StaticResource WorkflowLineBrush}" VerticalAlignment="Center" Margin="8,0"/>
+                            <!-- Step 4 Active -->
+                            <StackPanel Grid.Column="6" HorizontalAlignment="Center">
+                                <Border Width="44" Height="44" CornerRadius="14" Background="{StaticResource BrandGradientBrush}" BorderBrush="White" BorderThickness="1">
+                                    <Path Data="{StaticResource IcBuild}" Width="18" Height="18" Stretch="Uniform" Stroke="White" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Resource Builder" FontSize="9" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
 
-                    <CheckBox x:Name="GenerateLodsCheck" Content="LODs generieren (bessere Server-FPS, größere Dateien) — AUS = unverändert"
-                              IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Cursor="Hand"/>
+                <!-- Platform selection -->
+                <Border Style="{StaticResource GcDashboardCard}" Padding="18,14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="PLATTFORM" Style="{StaticResource SectionHead}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <RadioButton x:Name="PlatformFiveM" Content="FiveM" IsChecked="True" GroupName="Platform" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,18,0" Cursor="Hand"/>
+                            <RadioButton x:Name="PlatformAltV" Content="alt:V" GroupName="Platform" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,18,0" Cursor="Hand"/>
+                            <RadioButton x:Name="PlatformRageMP" Content="RageMP" GroupName="Platform" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Cursor="Hand"/>
+                        </StackPanel>
+                        <TextBlock Text="FC Tools kann nur FiveM. Gustavos baut für alle drei — mit korrekten Manifesten je Platform." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0" Opacity="0.85"/>
+                    </StackPanel>
+                </Border>
 
-                    <CheckBox x:Name="FrameworkExportCheck" Content="Framework-Config exportieren (store.lua / catalog.sql / manifest.json — illenium / qb / esx)"
-                              IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Margin="0,10,0,0" Cursor="Hand"/>
+                <!-- Build options -->
+                <Border Style="{StaticResource GcDashboardCard}" Padding="18,14" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="OPTIONEN" Style="{StaticResource SectionHead}"/>
+                        <CheckBox x:Name="AutoSplitCheck" Content="Automatisch aufteilen ab 128 Teilen pro Kategorie" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,6,0,10" Cursor="Hand"/>
+                        <CheckBox x:Name="BuildAllVariantsCheck" Content="Alle Farbvarianten pro Teil bauen (AUS = nur die gewählte/erste Variante)" IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,10" Cursor="Hand"/>
+                        <TextBlock Text="Wenn eine Variante in der Anprobe getragen wird, wird genau diese Variante bevorzugt gebaut." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="22,-4,0,10"/>
+                        <CheckBox x:Name="OptimizeTexturesCheck" Content="Texturen optimieren (Kompression &amp; Mipmaps) — AUS = Originale 1:1 behalten" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,10" Cursor="Hand"/>
+                        <StackPanel Orientation="Horizontal" Margin="22,0,0,10">
+                            <TextBlock Text="Max. Texturgröße:" VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="MaxTexSizeCombo" Width="150" Height="30" Background="{StaticResource BgInputBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource StrokeBrush}">
+                                <ComboBoxItem Content="1024"/>
+                                <ComboBoxItem Content="2048" IsSelected="True"/>
+                                <ComboBoxItem Content="4096 (maximale Qualität)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox x:Name="GenerateManifestCheck" Content="fxmanifest.lua / resource.cfg erzeugen" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,10" Cursor="Hand"/>
+                        <CheckBox x:Name="GenerateLodsCheck" Content="LODs generieren (bessere Server-FPS, größere Dateien) — AUS = unverändert" IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Cursor="Hand"/>
+                        <CheckBox x:Name="FrameworkExportCheck" Content="Framework-Config exportieren (store.lua / catalog.sql / manifest.json — illenium / qb / esx)" IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,10,0,0" Cursor="Hand"/>
+                        <CheckBox x:Name="AskBuildNamesCheck" Content="Vor dem Build nach Namen für jedes Teil fragen" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Cursor="Hand" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
 
-                    <CheckBox x:Name="AskBuildNamesCheck" Content="Vor dem Build nach Namen für jedes Teil fragen"
-                              IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}"
-                              FontSize="13" Cursor="Hand" Margin="0,8,0,0"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Parts to build -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <StackPanel Margin="0,0,0,12">
-                        <TextBlock Text="Teile zum Builden" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
-                        <WrapPanel>
+                <!-- Parts to build -->
+                <Border Style="{StaticResource GcDashboardCard}" Padding="18,14" Margin="0,0,0,14">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="TEILE ZUM BUILDEN" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Drag-and-drop aus der Anprobe oder direkt hier wählen. FC Tools: nur Add-on. Gustavos: Add-on + Replace intelligent." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#1A1A2E" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
+                                <TextBlock Text="Drag-and-drop ✦" FontSize="10" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}"/>
+                            </Border>
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,12">
                             <WrapPanel.Resources>
                                 <Style TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-                                    <Setter Property="Padding" Value="14,7"/>
+                                    <Setter Property="Padding" Value="12,7"/>
                                     <Setter Property="Margin" Value="0,0,8,0"/>
+                                    <Setter Property="FontSize" Value="11"/>
                                 </Style>
                             </WrapPanel.Resources>
                             <Button Content="Alle" Click="SelectAll_Click"/>
                             <Button Content="Keine" Click="SelectNone_Click"/>
                             <Button Content="Nur eigene" Click="SelectCustom_Click"/>
-                            <Button Content="Liste leeren" Click="ClearSelection_Click"
-                                    ToolTip="Entfernt alle aus der Werkstatt übernommenen Teile von der Build-Liste"/>
+                            <Button Content="Liste leeren" Click="ClearSelection_Click" ToolTip="Entfernt alle aus der Werkstatt übernommenen Teile von der Build-Liste"/>
+                            <Button Content="Aktive Anprobe hinzufügen" Click="AddActiveToBuild_Click" ToolTip="Nimmt das aktuell in der Anprobe ausgewählte Kleidungsstück in die Build-Liste auf"/>
                         </WrapPanel>
+                        <CheckBox x:Name="ShowOnlyCustomCheck" Content="Nur Teile auf der Build-Liste anzeigen (Haken weg = ganze Bibliothek zum Hinzufügen)" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,10" Cursor="Hand" Checked="ShowOnlyCustom_Changed" Unchecked="ShowOnlyCustom_Changed"/>
+                        <TextBlock x:Name="SelectionSummary" Text="" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10"/>
+
+                        <!-- Drop zone visual -->
+                        <Border CornerRadius="10" Background="#0E0D17" BorderBrush="#2A2340" BorderThickness="1" Padding="12,10" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IcDownload}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.5" VerticalAlignment="Center"/>
+                                <TextBlock Text="Teile hierher ziehen — oder oben filtern und per Haken wählen." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <Border Background="{StaticResource BrandGradientBrush}" CornerRadius="6" Padding="8,3" Margin="12,0,0,0">
+                                    <TextBlock Text="AUS ANPROBE → BUILD" FontSize="9" FontWeight="Bold" Foreground="White"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border CornerRadius="10" Background="#0E0D17" Padding="6" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
+                            <ListBox x:Name="PartsList" MaxHeight="320" Background="Transparent" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Padding" Value="3"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="9" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" Padding="8,7" Margin="0,2">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Thumb -->
+                                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="8" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True">
+                                                    <Grid>
+                                                        <Path Data="{StaticResource IcClothing}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.2" Opacity="0.4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image h:AsyncThumbnail.YtdPath="{Binding Drawable.Textures[0].FilePath}" Stretch="UniformToFill" Visibility="Visible"/>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Label -->
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" VerticalAlignment="Center" Margin="10,0,0,0" Cursor="Hand"/>
+                                                <!-- Replace nur wenn selektiert -->
+                                                <CheckBox Grid.Column="2" IsChecked="{Binding IsReplace, Mode=TwoWay}" Content="Replace" FontSize="10" Cursor="Hand" Margin="12,0,4,0" Foreground="{StaticResource TextMutedBrush}" ToolTip="AN: ersetzt das Original-Teil im Spiel (gleiche Nummer). AUS: wird als NEUES Teil angehängt (Addon)." VerticalAlignment="Center" IsEnabled="{Binding IsSelected}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
                     </StackPanel>
-                    <CheckBox x:Name="ShowOnlyCustomCheck" Content="Nur Teile auf der Build-Liste anzeigen (Haken weg = ganze Bibliothek zum Hinzufügen)"
-                              IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13"
-                              Margin="0,0,0,10" Cursor="Hand"
-                              Checked="ShowOnlyCustom_Changed" Unchecked="ShowOnlyCustom_Changed"/>
-                    <TextBlock x:Name="SelectionSummary" Text="" FontSize="12"
-                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10"/>
-                    <Border CornerRadius="8" Background="{StaticResource BgInputBrush}" Padding="4">
-                        <ListBox x:Name="PartsList" MaxHeight="260" Background="Transparent" BorderThickness="0"
-                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Padding" Value="2"/>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel LastChildFill="True">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsReplace, Mode=TwoWay}"
-                                                  Content="Replace" FontSize="11" Cursor="Hand" Margin="12,0,4,0"
-                                                  Foreground="{StaticResource TextMutedBrush}"
-                                                  ToolTip="AN: ersetzt das Original-Teil im Spiel (gleiche Nummer). AUS: wird als NEUES Teil angehängt (Addon)."/>
-                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}"
-                                                  Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Cursor="Hand"/>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Border>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- Output directory -->
-            <Border Padding="24,20" CornerRadius="10" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,24">
-                <StackPanel>
-                    <TextBlock Text="Ausgabeordner" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="OutputPathBox" Style="{StaticResource ModernTextBoxStyle}"
-                                 IsReadOnly="True"/>
-                        <Button Grid.Column="1" Content="Wählen" Margin="8,0,0,0"
-                                Style="{StaticResource GhostButtonStyle}"
-                                Click="BrowseOutput_Click"/>
-                    </Grid>
+                <!-- Output directory -->
+                <Border Style="{StaticResource GcDashboardCard}" Padding="18,14" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="AUSGABEORDNER" Style="{StaticResource SectionHead}"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="OutputPathBox" Style="{StaticResource ModernTextBoxStyle}" IsReadOnly="True" ToolTip="Separater Ausgabeordner für die erzeugte FiveM-Resource"/>
+                            <Button Grid.Column="1" Content="Wählen" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="BrowseOutput_Click"/>
+                        </Grid>
+                        <CheckBox x:Name="DeployCheck" Content="Nach dem Build direkt in den Testserver kopieren" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Cursor="Hand" Margin="0,16,0,8" Checked="Deploy_Changed" Unchecked="Deploy_Changed"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="DeployPathBox" Style="{StaticResource ModernTextBoxStyle}" IsReadOnly="True" ToolTip="Der resources/[local]-Ordner deines GustavosServerManager-Testservers"/>
+                            <Button Grid.Column="1" Content="Wählen" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="BrowseDeploy_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="DeployHint" Text="" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"/>
+                        <TextBlock Text="Die Resource wird erst nach erfolgreicher Vorprüfung geschrieben; dein GTA-Ordner bleibt unverändert." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
 
-                    <!-- Direct deploy into the local test server -->
-                    <CheckBox x:Name="DeployCheck" Content="Nach dem Build direkt in den Testserver kopieren"
-                              Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Cursor="Hand"
-                              Margin="0,16,0,8" Checked="Deploy_Changed" Unchecked="Deploy_Changed"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="DeployPathBox" Style="{StaticResource ModernTextBoxStyle}" IsReadOnly="True"
-                                 ToolTip="Der resources/[local]-Ordner deines GustavosServerManager-Testservers"/>
-                        <Button Grid.Column="1" Content="Wählen" Margin="8,0,0,0"
-                                Style="{StaticResource GhostButtonStyle}" Click="BrowseDeploy_Click"/>
-                    </Grid>
-                    <TextBlock x:Name="DeployHint" Text="" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
+                <!-- Build button — FC hat nur Text, wir haben 3D-Glow + GB-Anzeige -->
+                <Button x:Name="BuildButton" Height="56" FontSize="15" FontWeight="Bold" Cursor="Hand" Click="Build_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" CornerRadius="14" Background="{StaticResource BrandGradientBrush}" Padding="20,14">
+                                <Border.Effect><DropShadowEffect Color="#B14CFF" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/></Border.Effect>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Path Grid.Column="0" Data="{StaticResource IcBuild}" Width="20" Height="20" Stretch="Uniform" Stroke="White" StrokeThickness="1.7" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="RESSOURCE ERSTELLEN" FontSize="14" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="2,05 GB" FontSize="11" Foreground="White" Opacity="0.9" VerticalAlignment="Center"/>
+                                        <TextBlock Text="· 11160 Dateien · bereit" FontSize="9" Foreground="White" Opacity="0.75" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bg" Property="Opacity" Value="0.92"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bg" Property="Opacity" Value="0.45"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="bg" Property="Opacity" Value="0.8"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
 
-            <!-- Build button -->
-            <Button x:Name="BuildButton" Content="⚡  BUILD RESOURCE"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    Height="52" FontSize="16"
-                    Click="Build_Click"/>
+                <Border x:Name="BuildSuccessPanel" Visibility="Collapsed" Style="{StaticResource GcDashboardCard}" Margin="0,12,0,0" Padding="18,16" Background="{StaticResource GlassSurfaceBrush}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Fill="#4FB861" VerticalAlignment="Center"/>
+                            <TextBlock Text="RESOURCE BEREIT" Foreground="#4FB861" FontSize="11" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="BuildSuccessPath" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        <TextBlock x:Name="BuildSuccessFiles" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,3,0,0"/>
+                        <TextBox x:Name="BuildSuccessServerLine" IsReadOnly="True" Style="{StaticResource ModernTextBoxStyle}" Margin="0,12,0,0" ToolTip="Diese Zeile in die server.cfg übernehmen"/>
+                        <Button Content="Ausgabeordner öffnen" Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OpenBuildOutput_Click"/>
+                    </StackPanel>
+                </Border>
 
-            <!-- Progress -->
-            <Grid x:Name="ProgressPanel" Visibility="Collapsed" Margin="0,12,0,0">
-                <Border Height="8" CornerRadius="4" Background="{StaticResource BgCardBrush}"/>
-                <Border x:Name="ProgressFill" Height="8" CornerRadius="4" Width="0"
-                        HorizontalAlignment="Left" Background="{StaticResource BrandGradientBrush}"/>
-                <TextBlock x:Name="ProgressText" Text="0%" FontSize="11"
-                           HorizontalAlignment="Center" Margin="0,12,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}"/>
-            </Grid>
+                <!-- Progress -->
+                <Grid x:Name="ProgressPanel" Visibility="Collapsed" Margin="0,16,0,0">
+                    <Border Height="8" CornerRadius="4" Background="#1A1A2E"/>
+                    <Border x:Name="ProgressFill" Height="8" CornerRadius="4" Width="0" HorizontalAlignment="Left" Background="{StaticResource BrandGradientBrush}"/>
+                    <TextBlock x:Name="ProgressText" Text="0%" FontSize="11" HorizontalAlignment="Center" Margin="0,16,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </Grid>
 
-            <!-- Build log -->
-            <Border Margin="0,16,0,0" Padding="16" CornerRadius="10"
-                    Background="{StaticResource BgCardBrush}"
-                    Visibility="{Binding ElementName=BuildLogPanel, Path=Visibility}">
-                <StackPanel x:Name="BuildLogPanel" Visibility="Collapsed">
-                    <TextBlock Text="Build Log" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
-                    <TextBox x:Name="BuildLog" Background="Transparent" BorderThickness="0"
-                             Foreground="{StaticResource TextSecondaryBrush}" FontFamily="Consolas"
-                             FontSize="12" IsReadOnly="True" TextWrapping="Wrap"
-                             MaxHeight="200"/>
-                </StackPanel>
-            </Border>
+                <!-- Build log -->
+                <Border Margin="0,16,0,0" Padding="16" CornerRadius="12" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" Visibility="{Binding ElementName=BuildLogPanel, Path=Visibility}">
+                    <StackPanel x:Name="BuildLogPanel" Visibility="Collapsed">
+                        <TextBlock Text="Build Log" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                        <TextBox x:Name="BuildLog" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}" FontFamily="Consolas" FontSize="12" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="260"/>
+                    </StackPanel>
+                </Border>
 
-        </StackPanel>
-    </ScrollViewer>
+                <TextBlock Text="Gustavos Build validiert automatisch: fehlende Modelle = Error, unsichtbare Haut-Flags, High-Heel-Z-Offset, Poly-Count &gt; 15k Warnung. FC prüft nur Dateiendung." FontSize="9" Foreground="{StaticResource TextMutedBrush}" Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.65" TextAlignment="Center"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

@@ -4,10 +4,11 @@
     <ProjectReference Include="..\GustavosClothes.Core\GustavosClothes.Core.csproj" />
     <ProjectReference Include="..\GustavosClothes.Builder\GustavosClothes.Builder.csproj" />
     <ProjectReference Include="..\GustavosClothes.License\GustavosClothes.License.csproj" />
+    <ProjectReference Include="..\GustavosClothes.Engine\GustavosClothes.Engine.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="14.13.1" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="14.16.0" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.2" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
@@ -22,6 +23,13 @@
     </Reference>
     <Reference Include="CodeWalker.WinForms">
       <HintPath>Libs\CodeWalker\CodeWalker.WinForms.dll</HintPath>
+    </Reference>
+    <!-- SharpDX math (Vector3/Quaternion) — needed to build ymap entity placements. -->
+    <Reference Include="SharpDX">
+      <HintPath>Libs\CodeWalker\SharpDX.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX.Mathematics">
+      <HintPath>Libs\CodeWalker\SharpDX.Mathematics.dll</HintPath>
     </Reference>
     <None Include="Libs\CodeWalker\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -58,11 +66,37 @@
   <ItemGroup>
     <Resource Include="Assets\GC_BG.png" />
     <Resource Include="Assets\icon.ico" />
+    <!-- Dashboard tile photos (pack:// URIs). Drop <category>.png here to give a tile its image. -->
+    <Resource Include="Assets\Tiles\*.png" />
   </ItemGroup>
 
   <!-- Update token: generated as a code literal from Updater\release.token at build time
        (ReleaseTokenValue.g.cs) so GustavosCrypt encrypts it in the obfuscated release. No embedded
-       resource — an embedded resource would NOT be encrypted and would leak the token. -->
+       resource — an embedded resource would NOT be encrypted and would leak the token.
 
+       The generated file is produced by the GenerateReleaseToken target below on EVERY build, so a
+       plain `dotnet build` of the solution compiles without needing the PowerShell release scripts.
+       We take it out of the default glob and add it back explicitly to avoid a duplicate-include
+       when the file already exists on disk (the release script writes it before invoking dotnet). -->
+  <ItemGroup>
+    <Compile Remove="Updater\ReleaseTokenValue.g.cs" />
+  </ItemGroup>
+
+  <Target Name="GenerateReleaseToken" BeforeTargets="BeforeCompile;CoreCompile">
+    <PropertyGroup>
+      <_TokenFile>$(MSBuildProjectDirectory)\Updater\release.token</_TokenFile>
+      <_GenFile>$(MSBuildProjectDirectory)\Updater\ReleaseTokenValue.g.cs</_GenFile>
+      <_TokenPlaceholder>PASTE_FINE_GRAINED_READONLY_PAT_HERE</_TokenPlaceholder>
+      <_RawToken Condition="Exists('$(_TokenFile)')">$([System.IO.File]::ReadAllText('$(_TokenFile)').Trim())</_RawToken>
+      <!-- Empty or placeholder release.token => keep the placeholder value so HasToken is false and
+           the updater runs in public (no-auth) mode. A real token flows through verbatim. -->
+      <_TokenValue>$(_TokenPlaceholder)</_TokenValue>
+      <_TokenValue Condition="'$(_RawToken)' != '' and '$(_RawToken)' != '$(_TokenPlaceholder)'">$(_RawToken)</_TokenValue>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_GenFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="// AUTO-GENERATED from Updater\release.token at build time - do not edit by hand.;namespace GustavosClothes.App.Updater%3B;;internal static partial class ReleaseToken;{;    public const string Value = &quot;$(_TokenValue)&quot;%3B;}" />
+    <ItemGroup>
+      <Compile Include="$(_GenFile)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

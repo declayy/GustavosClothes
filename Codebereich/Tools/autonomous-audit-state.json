@@ -1,0 +1,11 @@
+﻿{
+    "status":  "completed",
+    "nextRound":  2,
+    "completedRounds":  [
+                            1
+                        ],
+    "currentArea":  "full workflow audit",
+    "currentRound":  1,
+    "lastBuild":  null,
+    "lastResult":  "success"
+}

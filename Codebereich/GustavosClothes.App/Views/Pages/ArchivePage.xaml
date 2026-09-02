@@ -1,0 +1,207 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.ArchivePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}"
+      FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI">
+
+    <Page.Resources>
+        <FontFamily x:Key="Mono">Cascadia Code, Cascadia Mono, Consolas</FontFamily>
+
+        <!-- selection row -->
+        <Style x:Key="SelItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="8,7">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource BgCardBrush}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource BgCardHoverBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="SelRowTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="52" Height="40" CornerRadius="4" ClipToBounds="True"
+                        Background="{StaticResource CanvasBackgroundBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                    <Grid>
+                        <Path Data="{Binding IconGeometry}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4"
+                              Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13.5"
+                               FontFamily="Bahnschrift" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource TextMutedBrush}"
+                               FontFamily="{StaticResource Mono}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="ChanChip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Padding" Value="8,3"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="24,18,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="2,0,2,14">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="ARCHIV" Style="{StaticResource PageTitleStyle}" Foreground="{StaticResource TextMutedBrush}"/>
+                <TextBlock Text="/" FontFamily="Bahnschrift" FontSize="24" Foreground="{StaticResource TextMutedBrush}" Margin="8,0"/>
+                <TextBlock x:Name="CatTitle" Text="FAHRZEUGE" Style="{StaticResource PageTitleStyle}" Foreground="{StaticResource BrandAccentBrush}"/>
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock x:Name="Gen3DProgress" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}" Visibility="Collapsed"/>
+                <Button x:Name="Gen3DAllBtn" Visibility="Collapsed" Height="40" Cursor="Hand" BorderThickness="0"
+                        Padding="0" Margin="0,0,10,0" Click="Gen3DAll_Click"
+                        ToolTip="Rendert für ALLE Kleidungsteile (beide Geschlechter, alle Kategorien) einmalig echte 3D-Vorschauen und speichert sie im Cache. Erneut klicken = abbrechen.">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" CornerRadius="6" Padding="18,0" Background="{StaticResource BgCardBrush}"
+                                    BorderBrush="{StaticResource BrandAccentBrush}" BorderThickness="1">
+                                <TextBlock x:Name="txt" Text="3D GENERATE" Foreground="{StaticResource BrandAccentBrush}"
+                                           FontFamily="Bahnschrift" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value="0.85"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button x:Name="LoadBtn" VerticalAlignment="Center" Height="40"
+                        Cursor="Hand" BorderThickness="0" Click="LoadGta_Click" Padding="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" CornerRadius="6" Padding="18,0" Background="{StaticResource BrandGradientBrush}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IcDownload}" Width="15" Height="15" Stretch="Uniform" Stroke="White" StrokeThickness="2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="GTA V LADEN" Foreground="White" FontFamily="Bahnschrift" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value="0.9"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Two panes -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="404"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: viewport instrument -->
+            <Border Grid.Column="0" Margin="0,0,14,0" Background="{StaticResource BgCardBrush}"
+                    CornerRadius="8" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="{StaticResource CanvasBackgroundBrush}" CornerRadius="8,8,0,0" ClipToBounds="True">
+                        <Grid>
+                            <!-- big preview -->
+                            <StackPanel x:Name="PreviewEmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IcArchive}" Width="46" Height="46" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4" Opacity="0.5" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Wähle rechts ein Asset" Foreground="{StaticResource TextMutedBrush}" FontSize="12.5" Margin="0,12,0,0"/>
+                            </StackPanel>
+                            <Path x:Name="PreviewIcon" Width="150" Height="150" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.1" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            <Image x:Name="PreviewImage" Stretch="Uniform" Margin="34" Visibility="Collapsed"/>
+
+                            <!-- corner ticks -->
+                            <Border Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" BorderBrush="{StaticResource BrandSecondaryBrush}" BorderThickness="1.5,1.5,0,0" Opacity="0.55"/>
+                            <Border Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" BorderBrush="{StaticResource BrandSecondaryBrush}" BorderThickness="0,1.5,1.5,0" Opacity="0.55"/>
+                            <Border Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" BorderBrush="{StaticResource BrandSecondaryBrush}" BorderThickness="1.5,0,0,1.5" Opacity="0.55"/>
+                            <Border Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" BorderBrush="{StaticResource BrandSecondaryBrush}" BorderThickness="0,0,1.5,1.5" Opacity="0.55"/>
+
+                            <TextBlock Text="VIEWPORT · PERSP" FontFamily="{StaticResource Mono}" FontSize="10" Foreground="{StaticResource BrandSecondaryBrush}" Opacity="0.8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="34,14,0,0"/>
+                            <!-- channel toggle -->
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,34,0" Background="{StaticResource CanvasBackgroundBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource ChanChip}" Background="{StaticResource BgCardHoverBrush}"><TextBlock Text="DIFF" FontFamily="{StaticResource Mono}" FontSize="10" Foreground="{StaticResource BrandSecondaryBrush}"/></Border>
+                                    <Border Style="{StaticResource ChanChip}"><TextBlock Text="NORM" FontFamily="{StaticResource Mono}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                    <Border Style="{StaticResource ChanChip}"><TextBlock Text="SPEC" FontFamily="{StaticResource Mono}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- spec bar -->
+                    <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}" CornerRadius="0,0,8,8" Padding="20,15"
+                            BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="PreviewName" Text="—" FontFamily="Bahnschrift" FontSize="19" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock x:Name="PreviewSub" FontFamily="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="EditBtn" HorizontalAlignment="Right" VerticalAlignment="Center" Height="42" Cursor="Hand" BorderThickness="0" Click="Edit_Click" IsEnabled="False" Padding="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bg" CornerRadius="6" Padding="20,0" Background="{StaticResource BrandPrimaryBrush}">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="{StaticResource IcPen}" Width="15" Height="15" Stretch="Uniform" Stroke="White" StrokeThickness="1.8" Margin="0,0,9,0" VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                                <TextBlock Text="IM STUDIO BEARBEITEN" Foreground="White" FontFamily="Bahnschrift" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bg" Property="Opacity" Value="0.35"/></Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value="0.9"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT: selection -->
+            <Border Grid.Column="1" Background="{StaticResource BgCardBrush}" CornerRadius="8"
+                    BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                <DockPanel>
+                    <ComboBox x:Name="CategoryCombo" DockPanel.Dock="Top" Margin="12,12,12,8" Height="38"
+                              Background="{StaticResource CanvasBackgroundBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+                              BorderBrush="{StaticResource StrokeBrush}" FontSize="13.5" VerticalContentAlignment="Center"
+                              ToolTip="Archiv-Kategorie wählen" SelectionChanged="Category_Changed"/>
+                    <Border DockPanel.Dock="Top" Margin="12,0,12,10" Background="{StaticResource CanvasBackgroundBrush}"
+                            BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" CornerRadius="6" Padding="11,0">
+                        <Grid Height="38">
+                            <Path Data="{StaticResource IcSearch}" Width="15" Height="15" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBox x:Name="SearchBox" Margin="24,0,0,0" VerticalContentAlignment="Center" Background="Transparent"
+                                     Foreground="{StaticResource TextPrimaryBrush}" CaretBrush="{StaticResource BrandAccentBrush}"
+                                     BorderThickness="0" FontSize="13" TextChanged="Search_TextChanged"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="CountLabel" DockPanel.Dock="Top" Margin="16,0,0,8"
+                               FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
+                    <ListBox x:Name="SelectionList" Background="Transparent" BorderThickness="0" Margin="6,0,4,8"
+                             ItemContainerStyle="{StaticResource SelItemStyle}" ItemTemplate="{StaticResource SelRowTemplate}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"
+                             SelectionChanged="Selection_Changed" MouseDoubleClick="Selection_DoubleClick"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

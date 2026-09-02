@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="{StaticResource PageBackgroundBrush}">
 
-    <Grid Margin="28,24">
+    <Grid Margin="24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -12,13 +12,12 @@
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,18">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Stickerei-Studio" FontSize="22" FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock Text="Stickerei-Studio" Style="{StaticResource PageTitleStyle}"/>
                 <TextBlock x:Name="StatusText" VerticalAlignment="Bottom" Margin="14,0,0,3"
                            FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"/>
             </StackPanel>
             <TextBlock Text="Bild wählen → Strickoptik generieren → als GTA-Textur (.ytd) exportieren."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                       Style="{StaticResource PageSubtitleStyle}" Margin="0,3,0,0"/>
         </StackPanel>
 
         <Grid Grid.Row="1">
@@ -28,7 +27,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ── Preview ── -->
-            <Border Grid.Column="0" CornerRadius="14" Background="{StaticResource BgCardBrush}" Margin="0,0,16,0"
+            <Border Grid.Column="0" CornerRadius="8" Background="{StaticResource BgCardBrush}" Margin="0,0,12,0"
                     BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -49,7 +48,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Grid.Row="1" Margin="14,0,14,14" CornerRadius="10" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True"
+                        <Border Grid.Row="1" Margin="12,0,12,12" CornerRadius="6" Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True"
                             BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
                         <Grid>
                             <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -70,12 +69,15 @@
             </Border>
 
             <!-- ── Controls ── -->
-            <Border Grid.Column="1" CornerRadius="14" Background="{StaticResource BgCardBrush}"
+            <Border Grid.Column="1" CornerRadius="8" Background="{StaticResource BgCardBrush}"
                     BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,16">
                     <StackPanel>
-                        <Button Content="🖼  Bild wählen" Style="{StaticResource PrimaryButtonStyle}"
+                        <Button Content="Bild wählen" Style="{StaticResource PrimaryButtonStyle}"
                                 HorizontalAlignment="Stretch" Click="PickImage_Click"/>
+                        <Button Content="Aktuelle Anprobe-Textur übernehmen" Style="{StaticResource GhostButtonStyle}"
+                            HorizontalAlignment="Stretch" Margin="0,6,0,0" Click="UseCurrentAsset_Click"
+                            ToolTip="Verwendet die in der Anprobe ausgewählte Variante als Stickerei-Vorlage."/>
 
                         <TextBlock Text="VORLAGE" FontSize="10" FontWeight="SemiBold" Margin="2,18,0,7"
                                    Foreground="{StaticResource TextMutedBrush}"/>
@@ -148,10 +150,14 @@
 
                         <Border Height="1" Background="{StaticResource TextMutedBrush}" Opacity="0.25" Margin="0,10"/>
 
-                        <Button x:Name="ExportYtdBtn" Content="⬇  Als GTA-Textur (.ytd) exportieren" Margin="0,2,0,0"
+                        <Button x:Name="ApplyVariantBtn" Content="In Anprobe übernehmen"
+                                Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Stretch"
+                                ToolTip="Generierte Stickerei als neue Variante des aktiven Kleidungsstücks übernehmen (Anprobe + Build)"
+                                Click="ApplyToVariant_Click"/>
+                        <Button x:Name="ExportYtdBtn" Content="Als GTA-Textur (.ytd) exportieren" Margin="0,7,0,0"
                                 Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
                                 IsEnabled="False" Click="ExportYtd_Click"/>
-                        <Button x:Name="ExportPngBtn" Content="⬇  Diffuse als PNG speichern" Margin="0,7,0,0"
+                        <Button x:Name="ExportPngBtn" Content="Diffuse als PNG speichern" Margin="0,7,0,0"
                                 Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
                                 IsEnabled="False" Click="ExportPng_Click"/>
                     </StackPanel>

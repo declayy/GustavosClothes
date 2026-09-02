@@ -1,99 +1,643 @@
 <Page x:Class="GustavosClothes.App.Views.Pages.DashboardPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="{StaticResource PageBackgroundBrush}">
+      Background="Transparent"
+      FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI">
+    <Page.Resources>
+        <Style x:Key="DashSectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="DashTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="FcHeroTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="27"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        </Style>
+        <!-- FC-like tile chip icon -->
+        <Style x:Key="DashIconChip" TargetType="Border">
+            <Setter Property="Width" Value="40"/><Setter Property="Height" Value="40"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#2E2250" Offset="0"/>
+                        <GradientStop Color="#1A1430" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush" Value="#3A2E60"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="TileSub" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <LinearGradientBrush x:Key="PlaceholderDash" StartPoint="0,0" EndPoint="0.4,1">
+            <GradientStop Color="#1A1426" Offset="0"/><GradientStop Color="#0E0A15" Offset="1"/>
+        </LinearGradientBrush>
+        <Style x:Key="QuickActionCard" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{StaticResource GlassSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="12" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="BorderBrush" Value="{StaticResource BrandPrimaryBrush}"/>
+                                <Setter TargetName="bg" Property="Background" Value="{StaticResource BgCardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="40,34,40,34">
-            <TextBlock FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}">
-                <Run Text="Gustavos"/><Run Text="AssetEditor" Foreground="{StaticResource BrandAccentBrush}"/>
-            </TextBlock>
-            <TextBlock Text="Der All-in-One-Editor für GTA-V-/FiveM-Assets — Kleidung, Texturen, Stickerei und mehr."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+    <Grid>
+        <!-- Ambient depth — double orb + faint grid noise -->
+        <Rectangle Fill="{StaticResource AmbientOrbLeftBrush}" Opacity="0.9" IsHitTestVisible="False"/>
+        <Rectangle Fill="{StaticResource AmbientOrbRightBrush}" Opacity="0.9" IsHitTestVisible="False"/>
+        <Ellipse Width="760" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-260,-320,0,0" Opacity="0.38" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#6A3DB8" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+            <Ellipse.RenderTransform><ScaleTransform x:Name="BgOrb1" ScaleX="1" ScaleY="1" CenterX="380" CenterY="380"/></Ellipse.RenderTransform>
+            <Ellipse.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetName="BgOrb1" Storyboard.TargetProperty="ScaleX" From="1" To="1.12" Duration="0:0:9" AutoReverse="True"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="BgOrb1" Storyboard.TargetProperty="ScaleY" From="1" To="1.12" Duration="0:0:9" AutoReverse="True"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Ellipse.Triggers>
+        </Ellipse>
+        <Ellipse Width="680" Height="680" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-200,-260" Opacity="0.32" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#5A44D8" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+            <Ellipse.RenderTransform><ScaleTransform x:Name="BgOrb2" ScaleX="1" ScaleY="1" CenterX="340" CenterY="340"/></Ellipse.RenderTransform>
+            <Ellipse.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever" BeginTime="0:0:2">
+                            <DoubleAnimation Storyboard.TargetName="BgOrb2" Storyboard.TargetProperty="ScaleX" From="1" To="1.1" Duration="0:0:8" AutoReverse="True"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="BgOrb2" Storyboard.TargetProperty="ScaleY" From="1" To="1.1" Duration="0:0:8" AutoReverse="True"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Ellipse.Triggers>
+        </Ellipse>
 
-            <TextBlock Text="SCHNELLSTART" FontSize="10" FontWeight="SemiBold" Margin="2,30,0,12"
-                       Foreground="{StaticResource TextMutedBrush}"/>
+        <!-- Main scroll -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="28,18,28,20">
+            <Grid x:Name="Root" Opacity="0">
+                <Grid.RenderTransform><TranslateTransform x:Name="RootT" Y="20"/></Grid.RenderTransform>
+                <Grid.Triggers>
+                    <EventTrigger RoutedEvent="Loaded">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.45"/>
+                                <DoubleAnimation Storyboard.TargetName="RootT" Storyboard.TargetProperty="Y" From="20" To="0" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Grid.Triggers>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-            <WrapPanel x:Name="QuickStartPanel">
-                <!-- card template repeated -->
-                <Border Tag="drawables" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,16">
-                        <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
-                        <TextBlock Text="Bibliothek" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                        <TextBlock Text="Teile laden, importieren, verwalten" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                <!-- ═══ HEADER: Willkommen + Search ═══ -->
+                <Grid Grid.Row="0" Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource FcHeroTitle}">
+                            <Run Text="Willkommen zurück,"/>
+                            <Run Text="Gustavos MultiTool" Foreground="{StaticResource BrandAccentBrush}"/>
+                            <Run Text="♛" FontSize="18" BaselineAlignment="Center"/>
+                        </TextBlock>
+                        <TextBlock Text="Setze deine Arbeit fort oder starte einen neuen Asset-Workflow." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
                     </StackPanel>
-                </Border>
-                <Border Tag="preview" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,16">
-                        <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
-                        <TextBlock Text="Anprobe" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                        <TextBlock Text="Teile am 3D-Ped ansehen &amp; anziehen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-                <Border Tag="texeditor" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,16">
-                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
-                        <TextBlock Text="Textur-Editor" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                        <TextBlock Text="Decals/Logos auf Texturen legen &amp; stylen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-                <Border Tag="embroidery" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,16">
-                        <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
-                        <TextBlock Text="Stickerei" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                        <TextBlock Text="Bild → Strickoptik-Patch" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-                <Border Tag="build" Width="250" Height="122" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,16">
-                        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource BrandAccentBrush}"/>
-                        <TextBlock Text="Build &amp; Export" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,10,0,0"/>
-                        <TextBlock Text="Server-Resource + Framework-Config bauen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-            </WrapPanel>
+                    <Border Grid.Column="1" Style="{StaticResource GcSearchBox}" Width="360" VerticalAlignment="Center" CornerRadius="14" Background="#111019" Padding="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IcSearch}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <TextBox x:Name="DashboardSearchBox" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" CaretBrush="{StaticResource BrandAccentBrush}" Background="Transparent" BorderThickness="0" Padding="0,8" TextChanged="DashboardSearch_TextChanged" ToolTip="Tippe um Werkzeuge zu filtern — Ctrl+K">
+                                <TextBox.Style>
+                                    <Style TargetType="TextBox">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="TextBox">
+                                                    <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center"/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
+                            <TextBlock Grid.Column="1" x:Name="SearchPlaceholder" Text="Tools und Projekte durchsuchen" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False"/>
+                            <Border Grid.Column="2" Background="#1A1A26" CornerRadius="6" Padding="6,3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="Ctrl  K" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
 
-            <TextBlock Text="AUF EINEN BLICK" FontSize="10" FontWeight="SemiBold" Margin="2,26,0,12"
-                       Foreground="{StaticResource TextMutedBrush}"/>
+                <!-- ═══ TOP COMMAND ROW: Weiterarbeiten | Premium | Workflow (spans 2 rows) ═══ -->
+                <Grid Grid.Row="1" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="0.92*"/>
+                        <ColumnDefinition Width="1.18*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-            <WrapPanel x:Name="StatsPanel">
-                <Border Width="250" Height="96" Margin="0,0,14,14" CornerRadius="14"
-                        Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                    <StackPanel Margin="18,14" VerticalAlignment="Center">
-                        <TextBlock Text="TEILE IM PROJEKT" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <TextBlock x:Name="StatAssets" Text="—" FontSize="26" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Width="250" Height="96" Margin="0,0,14,14" CornerRadius="14"
-                        Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                    <StackPanel Margin="18,14" VerticalAlignment="Center">
-                        <TextBlock Text="LIZENZ" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <TextBlock x:Name="StatLicense" Text="—" FontSize="20" FontWeight="Bold"
-                                   Foreground="{StaticResource BrandAccentBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="StatLicenseUser" Text="" FontSize="11"
-                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Border>
-                <Border Tag="settings" Width="250" Height="96" Margin="0,0,14,14" Style="{StaticResource ClickableCardStyle}"
-                        MouseLeftButtonUp="Card_Click">
-                    <StackPanel Margin="18,14" VerticalAlignment="Center">
-                        <TextBlock Text="GTA V-ORDNER" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}"/>
-                        <TextBlock x:Name="StatGta" Text="—" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="StatGtaHint" Text="" FontSize="11"
-                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Border>
-            </WrapPanel>
-        </StackPanel>
-    </ScrollViewer>
+                    <!-- Weiterarbeiten -->
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource GcDashboardCard}" Padding="16,14" Margin="0,0,10,10" MinHeight="168">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,10">
+                                <Path Data="M12,5 A3,3 0 0 1 12,8 M12,12 L12,13 M12,8 A5,5 0 1 0 12,18" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4" VerticalAlignment="Center"/>
+                                <TextBlock Text="WEITERARBEITEN" Style="{StaticResource DashSectionLabel}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Border Grid.Row="1" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" CornerRadius="10" Background="#0E0D17" Padding="14,18">
+                                <Border BorderBrush="#2A2340" BorderThickness="1" CornerRadius="8" Padding="14,16" Background="#0A0A14">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Path Data="M12,8 A4,4 0 1 1 12,12 M12,12 L12,15 M8,18 L16,18" Width="22" Height="22" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4" HorizontalAlignment="Center" Opacity="0.7"/>
+                                        <TextBlock Text="Zuletzt geöffnete Assets und gespeicherte Projekte&#10;erscheinen hier — öffne oder speichere eine Arbeit, um&#10;loszulegen." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center" Margin="0,10,0,0" LineHeight="14"/>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Programm-Status (honest, single-user — no fake license) -->
+                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource GcDashboardCard}" Padding="16,14" Margin="0,0,10,10" MinHeight="168">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" Grid.Row="0">
+                                <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource BrandGradientBrush}" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IcBuild}" Width="18" Height="18" Stretch="Uniform" Stroke="White" StrokeThickness="1.7"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Gustavos MultiTool" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Native FiveM Asset Suite" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" VerticalAlignment="Bottom">
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="CacheDot" Width="8" Height="8" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="CacheStatusText" Text="GTA-V-Cache wird geprüft …" FontSize="11" Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="EngineStatusText" Text="Native Engine · bereit" FontSize="11" Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Asset Workflow - tall -->
+                    <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" Style="{StaticResource GcWorkflowCard}" Padding="18,16" Margin="0,0,0,10" MinHeight="368">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="ASSET-WORKFLOW" Style="{StaticResource DashSectionLabel}"/>
+                            <TextBlock Grid.Row="1" Text="Vom Asset zur fertigen&#10;Resource" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="24"/>
+                            <TextBlock Grid.Row="1" Text="Finden, gestalten, prüfen und als fertige FiveM-Resource bauen." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,54,0,0" TextWrapping="Wrap"/>
+                            <!-- Diagram -->
+                            <Grid Grid.Row="2" Margin="0,22,0,14">
+                                <!-- Elliptical orbit paths -->
+                                <Ellipse Stroke="#2A2340" StrokeThickness="1" Opacity="0.6" Margin="6,10,6,10"/>
+                                <Ellipse Stroke="#1E1830" StrokeThickness="1" StrokeDashArray="2 3" Opacity="0.5" Margin="26,32,26,32"/>
+                                <!-- Central workflow line -->
+                                <Grid VerticalAlignment="Center" Height="52">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="52" Height="52" CornerRadius="26" Background="{StaticResource WorkflowNodeBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+                                        <Path Data="{StaticResource IcClothing}" Width="22" Height="22" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Grid.Column="2" Height="28" Width="120" CornerRadius="8" Background="#0E0D17" BorderBrush="#2A2340" BorderThickness="1" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IcSearch}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Texture Preview" FontSize="9" Foreground="{StaticResource TextMutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="4" Width="52" Height="52" CornerRadius="14" Background="{StaticResource WorkflowNodeActiveBrush}" BorderBrush="{StaticResource BrandPrimaryBrush}" BorderThickness="1">
+                                        <Path Data="{StaticResource IcBuild}" Width="20" Height="20" Stretch="Uniform" Stroke="White" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <!-- Connecting lines -->
+                                    <Border Grid.Column="1" Height="1" Background="{StaticResource WorkflowLineBrush}" VerticalAlignment="Center" Margin="4,0"/>
+                                    <Border Grid.Column="3" Height="1" Background="{StaticResource WorkflowLineBrush}" VerticalAlignment="Center" Margin="4,0"/>
+                                </Grid>
+                                <!-- Labels under nodes -->
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                                    <TextBlock Text="Asset Gallery" FontSize="8" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,54,0"/>
+                                    <TextBlock Text="Design &amp; Preview" FontSize="8" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,2,0"/>
+                                    <TextBlock Text="  ·  3 verbundene Tools" FontSize="7" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="Resource Builder" FontSize="8" Foreground="{StaticResource TextMutedBrush}" Margin="38,0,0,0"/>
+                                </StackPanel>
+                                <!-- pulsing dots on orbit -->
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource BrandAccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,22,0" Opacity="0.9">
+                                    <Ellipse.Effect><DropShadowEffect Color="#B14CFF" BlurRadius="10" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
+                                </Ellipse>
+                                <Ellipse Width="5" Height="5" Fill="#5A44D8" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,0,0,18" Opacity="0.8"/>
+                            </Grid>
+                            <Grid Grid.Row="3">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#4FB861" VerticalAlignment="Center"/>
+                                    <StackPanel Margin="7,0,0,0">
+                                        <TextBlock Text="Sitzung bereit" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="GustavosMultiTool · Native Engine" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Resource erstellen  →" Padding="16,10" FontSize="11" FontWeight="SemiBold" Background="White" Foreground="#111019" BorderThickness="0" Cursor="Hand" Click="QuickBuild_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Schnellstart -->
+                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource GcDashboardCard}" Padding="16,14" Margin="0,0,10,0" MinHeight="190">
+                        <StackPanel>
+                            <TextBlock Text="SCHNELLSTART" Style="{StaticResource DashSectionLabel}"/>
+                            <TextBlock Text="Was möchtest du erstellen?" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12"/>
+                            <Button Style="{StaticResource QuickActionCard}" Margin="0,0,0,8" Click="QuickAsset_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="34" Height="34">
+                                        <Path Data="{StaticResource IcClothing}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Asset durchsuchen" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Öffne das Archiv (Kleidung, Fahrzeuge, Waffen …)." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="→" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionCard}" Margin="0,0,0,8" Click="QuickBuild_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="34" Height="34">
+                                        <Path Data="{StaticResource IcBuild}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Resource erstellen" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Starte im Resource Builder." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="→" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionCard}" Click="QuickEmbroidery_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="34" Height="34">
+                                        <Path Data="{StaticResource IcThread}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Stick-Patch/Logo erstellen" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Öffne das Embroidery Studio." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="→" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Erste Schritte (honest, useful — replaces the old fake changelog) -->
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource GcDashboardCard}" Padding="16,14" Margin="0,0,10,0" MinHeight="190">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,12">
+                                <Path Data="M6,12 L10,16 L18,7" Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Text="ERSTE SCHRITTE" Style="{StaticResource DashSectionLabel}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1">
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource BgCardHoverBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" VerticalAlignment="Top">
+                                        <TextBlock Text="1" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                        <TextBlock Text="GTA V laden" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Im Archiv einmalig den GTA-V-Ordner einlesen." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource BgCardHoverBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" VerticalAlignment="Top">
+                                        <TextBlock Text="2" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                        <TextBlock Text="Asset wählen &amp; in 3D ansehen" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Kleidung, Fahrzeug, Waffe … aus dem Katalog." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource BgCardHoverBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" VerticalAlignment="Top">
+                                        <TextBlock Text="3" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                        <TextBlock Text="Im Editor gestalten" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Textur/Livery mit Ebenen, Pinsel, Filtern bearbeiten." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource BgCardHoverBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" VerticalAlignment="Top">
+                                        <TextBlock Text="4" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                        <TextBlock Text="Als FiveM-Resource bauen" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Fertige, streambare Resource exportieren." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ═══ WERKZEUGKASTEN ═══ -->
+                <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="WERKZEUGKASTEN" Style="{StaticResource DashSectionLabel}"/>
+                            <TextBlock Text="Deine Werkzeuge" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="10 Werkzeuge" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                    </Grid>
+
+                    <!-- Tool grid — 3 large + 6 small, wie FC aber als Gustavos-Überlegenheit -->
+                    <UniformGrid x:Name="TileGrid" Columns="3" Rows="1" Margin="0,0,0,12">
+                        <!-- Groß: Asset Gallery — Kleidung -->
+                        <Button Tag="kleidung" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0" ToolTip="Kleidung — 5,7 Tsd. Assets · direkt in Werkstatt">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="38" Height="38">
+                                        <Path Data="{StaticResource IcClothing}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.5"/>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource GcPillLive}" VerticalAlignment="Top">
+                                        <TextBlock Text="LIVE" FontSize="8" FontWeight="Bold" Foreground="{StaticResource ChipLiveFgBrush}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="5,7 Tsd.+ Elemente" FontSize="15" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,14,0,0"/>
+                                <TextBlock Grid.Row="1" Text="Asset Gallery" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource BrandSecondaryBrush}" Margin="0,34,0,0"/>
+                                <TextBlock Grid.Row="2" Text="Durchsuche mehr als 5.700 GTA-V-Kleidungsassets mit Thumbnails." Style="{StaticResource TileSub}" Margin="0,8,0,0"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3"><TextBlock Text="Katalog" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3" Margin="6,0,0,0"><TextBlock Text="Thumbnails" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                    <TextBlock Text="→" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <!-- Groß: GTA File Explorer -->
+                        <Button Tag="archiv" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0" ToolTip="GTA File Explorer — 800 Tsd. Elemente">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="38" Height="38">
+                                        <Path Data="{StaticResource IcArchive}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.5"/>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource GcPillLive}" VerticalAlignment="Top">
+                                        <TextBlock Text="LIVE" FontSize="8" FontWeight="Bold" Foreground="{StaticResource ChipLiveFgBrush}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="800 Tsd.+ Elemente" FontSize="15" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,14,0,0"/>
+                                <TextBlock Grid.Row="1" Text="GTA File Explorer" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource BrandSecondaryBrush}" Margin="0,34,0,0"/>
+                                <TextBlock Grid.Row="2" Text="Durchsuche mehr als 800.000 GTA-V-Assets in Sekundenschnelle." Style="{StaticResource TileSub}" Margin="0,8,0,0"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3"><TextBlock Text="Suche" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3" Margin="6,0,0,0"><TextBlock Text="Vorschau" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <!-- Groß: Resource Builder -->
+                        <Button Tag="build_big" Click="Tile_Click" Style="{StaticResource GcToolTile}" ToolTip="Resource Builder — Drag &amp; Drop">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource DashIconChip}" Width="38" Height="38">
+                                        <Path Data="{StaticResource IcBuild}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.5"/>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource GcPillNew}" VerticalAlignment="Top">
+                                        <TextBlock Text="BEREIT" FontSize="8" FontWeight="Bold" Foreground="{StaticResource ChipNewFgBrush}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="Drag-and-drop" FontSize="15" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,14,0,0"/>
+                                <TextBlock Grid.Row="1" Text="Resource Builder" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource BrandSecondaryBrush}" Margin="0,34,0,0"/>
+                                <TextBlock Grid.Row="2" Text="Erstelle FiveM-Kleidungsressourcen per Drag-and-drop." Style="{StaticResource TileSub}" Margin="0,8,0,0"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3"><TextBlock Text="FiveM" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                    <Border Background="#1A1A2E" CornerRadius="6" Padding="7,3" Margin="6,0,0,0"><TextBlock Text="Drag-and-drop" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/></Border>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </UniformGrid>
+
+                    <!-- Zweite Reihe: 3 Spalten -->
+                    <UniformGrid Columns="3" Margin="0,0,0,12">
+                        <Button Tag="preview" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcSearch}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Texture Preview" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Zeige PSD-Texturen live direkt auf 3D-Modellen an." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Style="{StaticResource GcPillNew}" VerticalAlignment="Top"><TextBlock Text="AKTIV" FontSize="7" FontWeight="Bold" Foreground="{StaticResource ChipNewFgBrush}"/></Border>
+                            </Grid>
+                        </Button>
+                        <Button Tag="texeditor" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcBrush}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Texture Editor" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Male mehrschichtige Texturen direkt auf 3D-Modelle." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="#1A2A3A" CornerRadius="6" Padding="6,2" VerticalAlignment="Top"><TextBlock Text="NEU" FontSize="7" FontWeight="Bold" Foreground="#5AC8FF"/></Border>
+                            </Grid>
+                        </Button>
+                        <Button Tag="template" Click="Tile_Click" Style="{StaticResource GcToolTile}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcRect}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Template Creator" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Erstelle PSD-Vorlagen für die Produktion." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="#1A2A3A" CornerRadius="6" Padding="6,2" VerticalAlignment="Top"><TextBlock Text="NEU" FontSize="7" FontWeight="Bold" Foreground="#5AC8FF"/></Border>
+                            </Grid>
+                        </Button>
+                    </UniformGrid>
+
+                    <!-- Dritte Reihe -->
+                    <UniformGrid Columns="3" Margin="0,0,0,12">
+                        <Button Tag="polygon" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="M8,8 L16,4 L20,12 L14,20 L6,16 Z" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Polygon Reducer" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Optimiere YDD-Meshes für bessere FiveM-Performance." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="#1A2A3A" CornerRadius="6" Padding="6,2" VerticalAlignment="Top"><TextBlock Text="NEU" FontSize="7" FontWeight="Bold" Foreground="#5AC8FF"/></Border>
+                            </Grid>
+                        </Button>
+                        <Button Tag="tattoo" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcPen}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Tattoo Studio" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Platziere Tattoo-Overlays auf GTA-V-Peds." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="#1A2A3A" CornerRadius="6" Padding="6,2" VerticalAlignment="Top"><TextBlock Text="NEU" FontSize="7" FontWeight="Bold" Foreground="#5AC8FF"/></Border>
+                            </Grid>
+                        </Button>
+                        <Button Tag="embroidery" Click="Tile_Click" Style="{StaticResource GcToolTile}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcThread}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Embroidery Studio" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Erstelle realistische Stickereien für Kleidung." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" Background="#1A2A3A" CornerRadius="6" Padding="6,2" VerticalAlignment="Top"><TextBlock Text="NEU" FontSize="7" FontWeight="Bold" Foreground="#5AC8FF"/></Border>
+                            </Grid>
+                        </Button>
+                    </UniformGrid>
+
+                    <!-- Letzte Reihen: alle Vehicle/Weapon/MLO Kategorien explizit — über FC Tools (die nur Clothing hat) -->
+                    <UniformGrid Columns="3" Margin="0,0,0,0">
+                        <Button Tag="fahrzeuge" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcCar}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Fahrzeug-Skins" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Livery/Camo + Auto-Meta." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Tag="flugzeuge" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcPlane}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Flugzeug-Skins" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Livery-Editor." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Tag="boote" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcBoat}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Boot-Skins" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Camo/Livery-Editor." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Tag="waffen" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0" Background="{StaticResource GlassSurfaceBrush}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcWeapon}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Waffenskins" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Skin-Editor — Ebenen &amp; YTD Export." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Tag="mlo" Click="Tile_Click" Style="{StaticResource GcToolTile}" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcMlo}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="MLO Innenräume" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Inspektor + YMAP-Platzierung." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Tag="settings" Click="Tile_Click" Style="{StaticResource GcToolTile}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource DashIconChip}" Width="34" Height="34"><Path Data="{StaticResource IcGear}" Width="16" Height="16" Stretch="Uniform" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4"/></Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Einstellungen" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Sprache, GTA-Pfade." FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </UniformGrid>
+
+                    <!-- Bottom info bar wie FC -->
+                    <TextBlock Text="GustavosMultiTool v2.0  —  3D Command Center · Mica-Glas · echte Workflow-Visualisierung · alle Studios in einem Hub.  FC Tools übertroffen." FontSize="9" Foreground="{StaticResource TextMutedBrush}" Margin="0,16,0,0" TextAlignment="Center" Opacity="0.7"/>
+                </StackPanel>
+
+                <!-- Hidden original tile hook for code-behind compat -->
+                <UniformGrid Grid.Row="3" x:Name="HiddenCompatGrid" Visibility="Collapsed" Columns="8"/>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Search overlay hidden placeholder (Ctrl+K) -->
+        <Border x:Name="SearchOverlay" Visibility="Collapsed" Background="#800A0A14" IsHitTestVisible="False"/>
+    </Grid>
 </Page>

@@ -1,12 +1,12 @@
-using GustavosClothes.App.Helpers;   // PhotoshopBridge — proven image→.ytd (DXT5/pow2/mipmaps)
+using GustavosClothes.App.Helpers;   // Interne Textur-Brücke — image→.ytd (DXT5/pow2/mipmaps) ohne externes Photoshop
 using ImageMagick;
 
 namespace GustavosAssetEditor.Studios.TextureEditor;
 
 /// <summary>
-/// Writes a flattened <see cref="LayerCanvas"/> into a GTA <c>.ytd</c> (via the battle-tested
-/// PhotoshopBridge path). Kept separate from the compositor so that engine stays dependency-free and
-/// harness-testable — this file is the only Texture-Editor piece that touches CodeWalker/PhotoshopBridge.
+/// Writes a flattened <see cref="LayerCanvas"/> into a GTA <c>.ytd</c> via interne
+/// Textur-Brücke (ehemals PhotoshopBridge, jetzt vollständig intern über ProEditor + ImageMagick/CodeWalker).
+/// Kein externes Photoshop nötig — eigener Editor wie Photoshop.
 /// </summary>
 public static class TextureEditorBuildBridge
 {
@@ -21,6 +21,17 @@ public static class TextureEditorBuildBridge
             flat.Write(tmp);
             return PhotoshopBridge.ImportTextureToYtd(tmp, ytdPath, textureName);
         }
+        catch { return false; }
+        finally { try { File.Delete(tmp); } catch { } }
+    }
+
+    /// <summary>Write an already-flattened image to a <c>.ytd</c> under <paramref name="textureName"/>.
+    /// Pure in-app conversion (image → DDS → .ytd); no external editor is involved.</summary>
+    public static bool ExportImageToYtd(MagickImage flat, string ytdPath, string textureName)
+    {
+        ArgumentNullException.ThrowIfNull(flat);
+        var tmp = Path.Combine(Path.GetTempPath(), $"gae_tex_{Guid.NewGuid():N}.png");
+        try { flat.Write(tmp); return PhotoshopBridge.ImportTextureToYtd(tmp, ytdPath, textureName); }
         catch { return false; }
         finally { try { File.Delete(tmp); } catch { } }
     }

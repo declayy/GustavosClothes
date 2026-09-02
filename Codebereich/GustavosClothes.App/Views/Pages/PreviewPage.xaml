@@ -2,19 +2,22 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:wf="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+      xmlns:h="clr-namespace:GustavosClothes.App.Helpers"
+      xmlns:ctrl="clr-namespace:GustavosClothes.App.Views.Controls"
       Background="{StaticResource BgDeepBrush}">
 
     <!-- Editor layout: combined Browser+Inspector panel (left) | big 3D Viewport (right) -->
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="360"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="1*"/>     <!-- 3D preview -->
+            <ColumnDefinition Width="0.72*"/>  <!-- controls + inspector (narrower) -->
+            <ColumnDefinition Width="1.75*"/>  <!-- archive cards (wide, ~5 per row) -->
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════════════════════════════════
              LEFT: mode toggle + active panel + status
         ══════════════════════════════════════════ -->
-        <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}">
+            <Border x:Name="PreviewControlsPanel" Grid.Column="1" Background="{StaticResource BgSurfaceBrush}">
             <Grid Margin="14,16,14,12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>   <!-- mode toggle -->
@@ -48,9 +51,8 @@
                 <Grid x:Name="OutfitPanel" Grid.Row="1">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>   <!-- browser controls -->
-                        <RowDefinition Height="1.1*"/>   <!-- parts list -->
                         <RowDefinition Height="Auto"/>   <!-- divider -->
-                        <RowDefinition Height="2*"/>     <!-- inspector -->
+                        <RowDefinition Height="*"/>      <!-- inspector (cards moved to their own column) -->
                     </Grid.RowDefinitions>
 
                     <!-- ── Browser controls ── -->
@@ -84,28 +86,14 @@
                                 Click="RemoveWorn_Click"/>
                     </StackPanel>
 
-                    <!-- ── Parts list ── -->
-                    <ListBox x:Name="DrawableList" Grid.Row="1" Background="Transparent" BorderThickness="0"
-                             Foreground="{StaticResource TextPrimaryBrush}"
-                             SelectionChanged="DrawableList_SelectionChanged"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             VirtualizingPanel.IsVirtualizing="True"
-                             VirtualizingPanel.VirtualizationMode="Recycling"
-                             VirtualizingPanel.ScrollUnit="Pixel">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding DisplayName}" FontSize="12" Padding="4,3"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-
+                    <!-- ── Parts grid moved to the dedicated ARCHIVE column (outer Grid.Column=2) ── -->
                     <!-- ── Divider ── -->
-                    <Border Grid.Row="2" Height="1" Margin="-14,10,-14,12" Background="#1C1C28"/>
+                    <Border Grid.Row="1" Height="1" Margin="-14,10,-14,12" Background="#1C1C28"/>
 
                     <!-- ══════════════════════════════════════════
                          INSPECTOR: all actions for the selected part
                     ══════════════════════════════════════════ -->
-                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
                             <!-- Kopf: was ist ausgewählt -->
                             <TextBlock Text="AUSGEWÄHLTES TEIL" FontSize="10" FontWeight="SemiBold"
@@ -130,19 +118,62 @@
                                               ToolTip="Nur für Schuhe: hebt den Ped an, damit High Heels nicht im Boden versinken (erzeugt die creaturemetadata)."/>
                                     <TextBlock x:Name="PolyHint" Margin="0,8,0,0" FontSize="11" Visibility="Collapsed"
                                                TextWrapping="Wrap"/>
+
+                                    <!-- Arme (uppr) — verhindert, dass Arme/Brust durch das Oberteil stechen -->
+                                    <StackPanel x:Name="ArmsPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="ArmsLabel" Text="Arme (uppr): 0" FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="Passende Arm-Variante wählen, damit nichts durch das Oberteil sticht (fließt in den Build)."
+                                                   FontSize="10" TextWrapping="Wrap" Margin="0,2,0,4"
+                                                   Foreground="{StaticResource TextMutedBrush}"/>
+                                        <Slider x:Name="ArmsSlider" VerticalAlignment="Center"
+                                                Minimum="0" Maximum="0" IsSnapToTickEnabled="True" TickFrequency="1"
+                                                ValueChanged="Arms_Changed"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 
-                            <!-- Textur -->
-                            <TextBlock Text="TEXTUR" FontSize="10" FontWeight="SemiBold"
+                            <!-- Texturvarianten (A/B/C … Bild-Streifen) -->
+                            <TextBlock Text="TEXTURVARIANTEN" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,6"/>
-                            <ComboBox x:Name="VariantSelector" Margin="0,0,0,6"
-                                      Background="{StaticResource BgInputBrush}"
-                                      Foreground="{StaticResource TextPrimaryBrush}"
-                                      BorderBrush="{StaticResource TextMutedBrush}"
-                                      IsEnabled="False"
-                                      ToolTip="Farbvariante des Teils (im Spiel: Texture A/B/C …)"
-                                      SelectionChanged="VariantSelector_Changed"/>
+                            <ListBox x:Name="VariantSelector" Margin="0,0,0,6" Background="Transparent" BorderThickness="0"
+                                     IsEnabled="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ToolTip="Farbvariante des Teils (Texture A/B/C …) — klicken zum Anprobieren"
+                                     SelectionChanged="VariantSelector_Changed">
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Margin" Value="0,0,7,7"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="vb" CornerRadius="8" Background="{StaticResource BgInputBrush}"
+                                                            BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" ClipToBounds="True">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="vb" Property="BorderBrush" Value="{StaticResource BrandPrimaryBrush}"/></Trigger>
+                                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="vb" Property="BorderBrush" Value="{StaticResource BrandAccentBrush}"/></Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Width="56" Height="56">
+                                            <Border Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True">
+                                                <Image h:AsyncThumbnail.YtdPath="{Binding YtdPath}" Stretch="UniformToFill"/>
+                                            </Border>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3" Background="#B0000000" CornerRadius="4" Padding="4,0">
+                                                <TextBlock Text="{Binding Letter}" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/>
@@ -155,16 +186,18 @@
                                         Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
                                         ToolTip="Aktuelle Farbvariante entfernen" Click="VariantDel_Click"/>
                             </Grid>
-                            <Button x:Name="EditPsButton"
-                                    Content="In Photoshop bearbeiten" Margin="0,0,0,4"
-                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
-                                    ToolTip="Öffnet die Textur in Photoshop. Jedes Strg+S dort aktualisiert die 3D-Vorschau live."
-                                    Click="EditInPhotoshop_Click"/>
-                            <Button x:Name="ApplyPsButton"
-                                    Content="Bearbeitung übernehmen" Margin="0,0,0,4"
-                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
-                                    ToolTip="Beendet die Photoshop-Sitzung und speichert die bearbeitete Textur dauerhaft (eigener Ordner — das Original-Archiv bleibt unberührt)."
-                                    Click="ApplyEditedTexture_Click"/>
+                            <Button x:Name="EditStudioButton"
+                                    Content="Im Editor bearbeiten" Margin="0,0,0,6" Height="40" Padding="20,8"
+                                    Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False"
+                                    ToolTip="Öffnet das gewählte Teil im integrierten Textur-Editor (Ebenen, Pinsel, Filter) — Änderungen kommen als neue Variante zurück auf den Ped."
+                                    Click="EditInStudio_Click"/>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Button x:Name="EmbroideryStudioButton" Content="Stickerei" Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
+                                        ToolTip="Gewähltes Teil im Stickerei-Studio öffnen." Click="EmbroideryInStudio_Click"/>
+                                <Button Grid.Column="2" Content="Build &amp; Export" Style="{StaticResource GhostButtonStyle}"
+                                        ToolTip="Zum Build &amp; Export wechseln." Click="BuildInStudio_Click"/>
+                            </Grid>
                             <Button x:Name="ImportTexButton"
                                     Content="Eigene Textur-Datei laden" Margin="0,0,0,14"
                                     Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
@@ -471,9 +504,112 @@
         </Border>
 
         <!-- ══════════════════════════════════════════
-             RIGHT: big 3D viewport
+             ARCHIVE: clothing image cards (own column)
         ══════════════════════════════════════════ -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Column="2" Margin="8,16,20,12">
+            <TextBlock Text="ARCHIV" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Top"
+                       Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,0"/>
+            <ListBox x:Name="DrawableList" Background="Transparent" BorderThickness="0" Margin="0,20,0,0"
+                     Foreground="{StaticResource TextPrimaryBrush}"
+                     SelectionChanged="DrawableList_SelectionChanged"
+                     ScrollViewer.CanContentScroll="True"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><ctrl:VirtualizingWrapPanel/></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="3"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="cb" Width="150" CornerRadius="11" Background="{StaticResource BgCardBrush}"
+                                            BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" ClipToBounds="True">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="cb" Property="BorderBrush" Value="{StaticResource BrandPrimaryBrush}"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="cb" Property="BorderBrush" Value="{StaticResource BrandAccentBrush}"/>
+                                            <Setter TargetName="cb" Property="Background" Value="{StaticResource BgCardHoverBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="150">
+                            <StackPanel.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Auf Ped anprobieren" Click="CardTryOn_Click"/>
+                                    <MenuItem Header="Im Editor bearbeiten" Click="CardEdit_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Als .ytd exportieren" Click="CardExport_Click"/>
+                                    <MenuItem Header="Zur Build-Liste" Click="CardToBuild_Click"/>
+                                </ContextMenu>
+                            </StackPanel.ContextMenu>
+                            <Grid Height="112">
+                                <Border Background="{StaticResource CanvasBackgroundBrush}" ClipToBounds="True">
+                                    <Grid>
+                                        <Path Data="{StaticResource IcClothing}" Width="38" Height="38" Stretch="Uniform"
+                                              Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.2" Opacity="0.35"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        <Image h:AsyncThumbnail.YtdPath="{Binding Textures[0].FilePath}" h:AsyncThumbnail.Clothing3D="{Binding}" Stretch="UniformToFill"/>
+                                    </Grid>
+                                </Border>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Background="#B0000000" CornerRadius="5" Padding="6,2">
+                                    <TextBlock Text="{Binding Index, StringFormat='{}#{0:000}'}" FontSize="9.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </Border>
+                            </Grid>
+                            <StackPanel Margin="9,6,9,8">
+                                <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0">
+                                    <Run Text="{Binding Textures.Count, Mode=OneWay}"/><Run Text=" Varianten · YDD"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Empty state (shown only while the parts list has no items) -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsHitTestVisible="False" MaxWidth="240">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=DrawableList}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Path Data="{StaticResource IcClothing}" Width="40" Height="40" Stretch="Uniform"
+                      Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.2" Opacity="0.4"
+                      HorizontalAlignment="Center"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                <TextBlock Text="Noch keine Teile" HorizontalAlignment="Center" Margin="0,12,0,0"
+                           FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                <TextBlock Text="GTA V oder ein Kleidungspaket im Archiv laden — die Teile erscheinen dann hier als Bild-Karten."
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,0"
+                           FontSize="11" Foreground="{StaticResource TextMutedBrush}" LineHeight="16"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ══════════════════════════════════════════
+             LEFT: big 3D viewport
+        ══════════════════════════════════════════ -->
+        <Grid Grid.Column="0">
 
             <!-- This region marks exactly where the borderless render window is overlaid.
                  Transparent so the chroma-keyed ped shows the app background (GC_BG) behind it. -->
@@ -490,6 +626,10 @@
                         HorizontalAlignment="Center" Margin="0,16,0,0" Height="40" Width="220" Cursor="Hand"
                         Foreground="White" BorderThickness="0" Background="{StaticResource BrandGradientBrush}"
                         Click="GtaPick_Click"/>
+                    <Button x:Name="RetryPreviewButton" Content="3D-Vorschau erneut starten" Visibility="Collapsed"
+                        HorizontalAlignment="Center" Margin="0,10,0,0" Height="38" Width="240"
+                        Cursor="Hand" Foreground="White" BorderThickness="0"
+                        Background="{StaticResource BrandGradientBrush}" Click="RetryPreview_Click"/>
             </StackPanel>
 
             <!-- Loading overlay -->
@@ -502,7 +642,7 @@
                             HorizontalAlignment="Center" Margin="0,0,0,20">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#7C3AED" Offset="0"/>
+                                <GradientStop Color="#B14CFF" Offset="0"/>
                                 <GradientStop Color="#06B6D4" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
@@ -530,7 +670,7 @@
                                 HorizontalAlignment="Left" Width="0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#7C3AED" Offset="0"/>
+                                    <GradientStop Color="#B14CFF" Offset="0"/>
                                     <GradientStop Color="#06B6D4" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>

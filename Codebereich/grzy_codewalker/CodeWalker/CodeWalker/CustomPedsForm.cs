@@ -78,9 +78,49 @@ namespace CodeWalker
         string liveTexturePath = null;
         DateTime liveTextureLastWriteTime;
         Texture LiveTexture = new Texture();
+
+        // GustavosAssetEditor: generic model preview (vehicles / weapons). When _gcModelMode is set,
+        // RenderScene renders THIS fragment drawable (with its OWN skeleton, no ped context) instead of
+        // the ped — optionally with a live skin texture picked up from _gcModelLiveDir\_gcModelLiveTex.dds.
+        DrawableBase _gcModelDrawable = null;
+        TextureDictionary _gcModelTxd = null;
+        string _gcModelLiveDir = null;
+        string _gcModelLiveTex = null;
+        bool _gcModelMode = false;
+        Texture _gcLiveTexCache = null;
+        DateTime _gcLiveTexTime;
         // Per-part live textures (GustavosClothes): drawable name → last write / cached texture.
         readonly Dictionary<string, DateTime> liveTexTimes = new Dictionary<string, DateTime>();
         readonly Dictionary<string, Texture> liveTexCache = new Dictionary<string, Texture>();
+
+        // Resolve live DDS overrides for the normal Renderer.RenderPed component path. Before this
+        // hook only separately rendered archive clothing checked the live folder, so nude body
+        // components (tattoo preview) ignored correctly-written DDS files.
+        private Texture GetLivePedTexture(Ped ped, int componentIndex)
+        {
+            if (string.IsNullOrEmpty(liveTexturePath) || ped?.Drawables == null ||
+                componentIndex < 0 || componentIndex >= ped.Drawables.Length) return null;
+            var name = ped.Drawables[componentIndex]?.Name;
+            if (string.IsNullOrEmpty(name)) return null;
+            if (!string.IsNullOrEmpty(liveTextureTargetName) &&
+                !string.Equals(name, liveTextureTargetName, StringComparison.OrdinalIgnoreCase)) return null;
+
+            var ddsPath = System.IO.Path.Combine(liveTexturePath, name + ".dds");
+            if (!File.Exists(ddsPath)) return null;
+            try
+            {
+                var lw = File.GetLastWriteTime(ddsPath);
+                DateTime previous;
+                if (!liveTexTimes.TryGetValue(name, out previous) || lw > previous)
+                {
+                    liveTexCache[name] = DDSIO.GetTexture(File.ReadAllBytes(ddsPath));
+                    liveTexTimes[name] = lw;
+                }
+                Texture texture;
+                return liveTexCache.TryGetValue(name, out texture) ? texture : null;
+            }
+            catch { return null; }
+        }
 
         List<List<ComponentComboItem>> ComponentComboBoxes;
         private Dictionary<string, List<VertexTypePC>> floorVerticesDict = new Dictionary<string, List<VertexTypePC>>();
@@ -181,6 +221,7 @@ namespace CodeWalker
             throttler = new Throttler(1000);
 
             Renderer = new Renderer(this, GameFileCache);
+            Renderer.PedDiffuseOverrideProvider = GetLivePedTexture;
             camera = Renderer.camera;
             timecycle = Renderer.timecycle;
             weather = Renderer.weather;
@@ -309,6 +350,11 @@ namespace CodeWalker
 
                 try
                 {
+                    // GustavosClothes: render a queued clothing thumbnail (isolated item on the ped) to the
+                    // backbuffer and capture it BEFORE the live frame is drawn over it — so the archive gets
+                    // real 3D card previews without the user ever seeing the off-screen frame.
+                    GcProcessThumbnail(context);
+
                     throttler.Throttle(() => UpdateCameraInputs());
 
                     UpdateControlInputs(elapsed);
@@ -319,13 +365,21 @@ namespace CodeWalker
 
                     Renderer.RenderSkyAndClouds();
 
-                    RenderSelectedItems();
+                    if (_gcModelMode && _gcModelDrawable != null)
+                    {
+                        // GustavosAssetEditor: vehicle/weapon model preview instead of the ped.
+                        RenderGcModel();
+                    }
+                    else
+                    {
+                        RenderSelectedItems();
 
-                    RenderFloor();
+                        RenderFloor();
 
-                    Renderer.SelectedDrawable = null;
+                        Renderer.SelectedDrawable = null;
 
-                    Renderer.RenderPed(SelectedPed);
+                        Renderer.RenderPed(SelectedPed);
+                    }
 
                     Renderer.RenderQueued();
 
@@ -410,7 +464,9 @@ namespace CodeWalker
         private void RenderSelectedItem(Drawable d, TextureDictionary t)
         {
             // dirty hack to render drawable only when all other drawables are rendered, it fixes issue that props sometimes are not rendered attached to the head
-            if (Renderer.RenderedDrawablesDict.Count < 4) return;
+            // GustavosClothes: skip this guard while rendering an isolated archive thumbnail (garment only,
+            // no ped body) — there we WANT just this one drawable, so the dict never reaches 4.
+            if (!_gcThumbRendering && Renderer.RenderedDrawablesDict.Count < 4) return;
 
             // Prop detection must work for BOTH the bare GTA name ("p_head_000") AND GustavosClothes'
             // normalized archive name ("mp_f_freemode_01_mp_f_GC2^p_head_000"), where the prop token
@@ -1407,6 +1463,84 @@ namespace CodeWalker
             //UpdateModelsUI(yft.Fragment.Drawable);
         }
 
+        // ── GustavosAssetEditor: generic vehicle/weapon model preview ───────────────────────────────
+        // Load a YFT (vehicle/weapon/prop) from the game cache by model name (e.g. "adder", "w_ar_carbinerifle").
+        public YftFile GcGetYft(string name)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(name) || GameFileCache == null) return null;
+                return GameFileCache.GetYft(JenkHash.GenHash(name.ToLowerInvariant()));
+            }
+            catch { return null; }
+        }
+
+        // Show a fragment/drawable in the viewport (NOT via the ped path). Optional live skin: a
+        // "<liveTex>.dds" in <liveDir> is picked up + hot-reloaded each frame, applied as a diffuse
+        // override so the studio can preview the skin on the actual model.
+        public void GcShowModel(YftFile yft, string liveDir = null, string liveTex = null)
+        {
+            try
+            {
+                DrawableBase dr = yft?.Fragment?.Drawable;
+                if (dr == null) return;
+
+                _gcModelDrawable = dr;
+                _gcModelTxd = (dr as Drawable)?.ShaderGroup?.TextureDictionary;
+                _gcModelLiveDir = liveDir;
+                _gcModelLiveTex = liveTex;
+                _gcLiveTexCache = null;
+                _gcModelMode = true;
+
+                try { MoveCameraToView(dr.BoundingCenter, dr.BoundingSphereRadius); } catch { }
+            }
+            catch (Exception ex) { LogError($"GcShowModel failed: {ex.Message}"); }
+        }
+
+        // Return to the normal ped view.
+        public void GcClearModel()
+        {
+            _gcModelMode = false;
+            _gcModelDrawable = null;
+            _gcModelTxd = null;
+            _gcLiveTexCache = null;
+        }
+
+        public bool GcModelActive => _gcModelMode;
+
+        private void RenderGcModel()
+        {
+            var d = _gcModelDrawable;
+            if (d == null) return;
+            try
+            {
+                Texture ltex = null;
+                if (!string.IsNullOrEmpty(_gcModelLiveDir) && !string.IsNullOrEmpty(_gcModelLiveTex))
+                {
+                    var ddsPath = System.IO.Path.Combine(_gcModelLiveDir, _gcModelLiveTex + ".dds");
+                    if (File.Exists(ddsPath))
+                    {
+                        var lw = File.GetLastWriteTime(ddsPath);
+                        if (_gcLiveTexCache == null || lw > _gcLiveTexTime)
+                        {
+                            _gcLiveTexCache = DDSIO.GetTexture(File.ReadAllBytes(ddsPath));
+                            _gcLiveTexTime = lw;
+                        }
+                        ltex = _gcLiveTexCache;
+                    }
+                }
+
+                // entity=null → identity transform; the fragment carries its own skeleton, so no ped
+                // context is needed. shouldOverride=true only when we actually have a live skin.
+                Renderer.RenderDrawable(d, null, null, 0, _gcModelTxd, ltex, null, null, null, false, ltex != null);
+            }
+            catch (Exception ex)
+            {
+                LogError($"GC model preview render failed: {ex.Message}");
+                _gcModelMode = false;
+            }
+        }
+
         private void PopulateCompCombo(List<ComponentComboItem> c, MCPVComponentData compData)
         {
             if (compData?.DrawblData3 == null) return;
@@ -1420,6 +1554,278 @@ namespace CodeWalker
         public void SetComponentPublic(int compIndex, int itemIndex)
         {
             try { SetComponentDrawable(compIndex, itemIndex); } catch { }
+        }
+
+        // GustavosClothes: split a body component's LEFT/RIGHT halves onto different halves of a
+        // DOUBLE-WIDE texture so mirror-shared limbs (the two arms on UPPR, the two legs on LOWR) can be
+        // tattooed independently in the preview. Every U is halved (original → left texture half); the
+        // +X side is shifted +0.5 into the right half. For UPPR only the arm band (UV V < 0.5, or clearly
+        // lateral |X|>0.30) is split so the torso stays whole; LOWR is split entirely by side. Backs up +
+        // restores the vertex bytes and invalidates the render cache so the GPU re-uploads the mesh. The
+        // host app supplies the matching double-wide texture per component via SetLiveTexturePath.
+        private System.Collections.Generic.Dictionary<DrawableGeometry, byte[]> _gcUpprUvBackup;
+
+        // Legs cannot be separated by a UV-only edit: the mesh is continuous across the centre (no gap),
+        // so any plane cuts through triangles and smears the texture. We instead CUT the leg mesh —
+        // duplicating boundary vertices so each triangle sits wholly in one texture half — which changes
+        // the vertex/index buffers, hence a richer backup to restore.
+        private sealed class GcCutBackup
+        {
+            public byte[] VertexBytes; public int VertexCount;
+            public ushort[] Indices; public uint IndicesCount;
+            public ushort GeomVerticesCount; public uint GeomIndicesCount; public uint GeomTrianglesCount;
+        }
+        private System.Collections.Generic.Dictionary<DrawableGeometry, GcCutBackup> _gcCutBackup;
+
+        public bool GcArmSeparationActive => _gcUpprUvBackup != null;
+
+        public void SetTattooArmSeparation(bool on)
+        {
+            try
+            {
+                if (SelectedPed?.Drawables == null) return;
+
+                if (!on)
+                {
+                    if (_gcUpprUvBackup != null)
+                    {
+                        foreach (var kv in _gcUpprUvBackup)
+                        {
+                            var vb = kv.Key?.VertexData?.VertexBytes;
+                            if (vb != null && kv.Value != null && kv.Value.Length == vb.Length)
+                                System.Buffer.BlockCopy(kv.Value, 0, vb, 0, vb.Length);
+                        }
+                        _gcUpprUvBackup = null;
+                    }
+                    if (_gcCutBackup != null)
+                    {
+                        foreach (var kv in _gcCutBackup)
+                        {
+                            var geom = kv.Key; var b = kv.Value;
+                            if (geom?.VertexData == null || b == null) continue;
+                            geom.VertexData.VertexBytes = b.VertexBytes;
+                            geom.VertexData.VertexCount = b.VertexCount;
+                            if (geom.IndexBuffer != null) { geom.IndexBuffer.Indices = b.Indices; geom.IndexBuffer.IndicesCount = b.IndicesCount; }
+                            geom.VerticesCount = b.GeomVerticesCount;
+                            geom.IndicesCount = b.GeomIndicesCount;
+                            geom.TrianglesCount = b.GeomTrianglesCount;
+                        }
+                        _gcCutBackup = null;
+                    }
+                    foreach (var comp in new[] { 3, 4 })
+                    {
+                        var d = comp < SelectedPed.Drawables.Length ? SelectedPed.Drawables[comp] : null;
+                        if (d != null) Renderer?.RenderableCache?.InvalidateDrawable(d);
+                    }
+                    return;
+                }
+
+                if (_gcUpprUvBackup != null) return; // already separated
+                _gcUpprUvBackup = new System.Collections.Generic.Dictionary<DrawableGeometry, byte[]>();
+                _gcCutBackup = new System.Collections.Generic.Dictionary<DrawableGeometry, GcCutBackup>();
+                GcSplitComponent(3);      // arms: clean lateral gap → UV-only split (keep torso whole)
+                // LEGS are intentionally NOT split. The leg/pelvis mesh is continuous across the centre and
+                // the two legs share mirrored UV texels, so any UV split or mesh cut leaves a visible seam /
+                // texture tear on one leg (measured + confirmed with the user). We keep the leg mesh intact —
+                // a leg tattoo previews on BOTH legs, but the built resource still isolates it per-leg via the
+                // GTA ZONE. See GcCutComponentBySide (kept, unused) if a shader-based split is attempted later.
+            }
+            catch { }
+        }
+
+        // UV-only split (used for arms, comp 3): halve every U into the left texture half, shift the
+        // clearly-lateral +X limb into the right half. Works because arms have a real lateral gap, so no
+        // triangle straddles the split — see GcCutComponentBySide for why legs need a real cut instead.
+        private void GcSplitComponent(int comp)
+        {
+            if (comp >= SelectedPed.Drawables.Length) return;
+            var drawable = SelectedPed.Drawables[comp];
+            if (drawable == null) return;
+            var models = drawable.DrawableModels?.High ?? drawable.AllModels;
+            if (models == null) return;
+            const int uvc = 6, posc = 0;
+            foreach (var model in models)
+            {
+                if (model?.Geometries == null) continue;
+                foreach (var geom in model.Geometries)
+                {
+                    var vd = geom?.VertexData;
+                    if (vd?.VertexBytes == null || vd.Info == null) continue;
+                    if ((vd.Info.Flags & (1u << uvc)) == 0) continue;
+                    bool hasPos = (vd.Info.Flags & (1u << posc)) != 0;
+                    bool half = vd.Info.GetComponentType(uvc) == VertexComponentType.Half2;
+                    _gcUpprUvBackup[geom] = (byte[])vd.VertexBytes.Clone();
+                    for (int i = 0; i < vd.VertexCount; i++)
+                    {
+                        Vector2 uv;
+                        if (half) { var h = vd.GetHalf2(i, uvc); uv = new Vector2((float)h.X, (float)h.Y); }
+                        else uv = vd.GetVector2(i, uvc);
+                        float u = uv.X * 0.5f;
+                        float px = hasPos ? vd.GetVector3(i, posc).X : 0f;
+                        bool rightHalf = px > 0f && (uv.Y < 0.5f || System.Math.Abs(px) > 0.30f); // arm band or clearly lateral; torso stays whole
+                        if (rightHalf) u += 0.5f;
+                        if (half) vd.SetHalf2(i, uvc, new Half2(u, uv.Y));
+                        else vd.SetVector2(i, uvc, new Vector2(u, uv.Y));
+                    }
+                }
+            }
+            Renderer?.RenderableCache?.InvalidateDrawable(drawable);
+        }
+
+        // Real mesh cut for LEGS (comp 4). The leg/pelvis mesh is continuous across the centreline
+        // (measured: verts fill px -0.21..+0.21 with no gap), so a UV-only plane split cuts through
+        // triangles and smears half the texture across the leg = a seam. Instead we CLIP each triangle by
+        // the plane px=0: triangles that cross it get new vertices inserted exactly on the plane (position
+        // on px=0, UV interpolated; other attributes copied from the nearer endpoint so normals/tangents/
+        // skin weights stay valid). Each sub-triangle then sits wholly on one side and gets that side's U
+        // (left half = original skin, right half = its identical copy). The boundary is a clean straight
+        // line on px=0 — no zigzag, no stretch — and a per-leg tattoo shows only on its own half.
+        private void GcCutComponentBySide(int comp)
+        {
+            if (comp >= SelectedPed.Drawables.Length) return;
+            var drawable = SelectedPed.Drawables[comp];
+            if (drawable == null) return;
+            var models = drawable.DrawableModels?.High ?? drawable.AllModels;
+            if (models == null) return;
+            const int uvc = 6, posc = 0;
+            foreach (var model in models)
+            {
+                if (model?.Geometries == null) continue;
+                foreach (var geom in model.Geometries)
+                {
+                    var vd = geom?.VertexData;
+                    if (vd?.VertexBytes == null || vd.Info == null) continue;
+                    if ((vd.Info.Flags & (1u << uvc)) == 0) continue;
+                    if ((vd.Info.Flags & (1u << posc)) == 0) continue;      // need positions to classify
+                    var ib = geom.IndexBuffer;
+                    if (ib?.Indices == null || ib.Indices.Length < 3) continue;
+
+                    bool half = vd.Info.GetComponentType(uvc) == VertexComponentType.Half2;
+                    int stride = vd.VertexStride;
+                    byte[] src = vd.VertexBytes;
+                    ushort[] idx = ib.Indices;
+                    int vcount = vd.VertexCount;
+
+                    // snapshot for restore
+                    _gcCutBackup[geom] = new GcCutBackup
+                    {
+                        VertexBytes = src, VertexCount = vcount,
+                        Indices = idx, IndicesCount = ib.IndicesCount,
+                        GeomVerticesCount = geom.VerticesCount, GeomIndicesCount = geom.IndicesCount,
+                        GeomTrianglesCount = geom.TrianglesCount,
+                    };
+
+                    // capture original UVs and positions before rebuilding
+                    var origUV = new Vector2[vcount];
+                    var pos = new Vector3[vcount];
+                    for (int i = 0; i < vcount; i++)
+                    {
+                        if (half) { var h = vd.GetHalf2(i, uvc); origUV[i] = new Vector2((float)h.X, (float)h.Y); }
+                        else origUV[i] = vd.GetVector2(i, uvc);
+                        pos[i] = vd.GetVector3(i, posc);
+                    }
+
+                    // Extended vertex pool: originals [0..vcount), then synthesized plane-intersection verts.
+                    var extBytes = new System.Collections.Generic.List<byte[]>();
+                    var extUV = new System.Collections.Generic.List<Vector2>();
+                    var extPos = new System.Collections.Generic.List<Vector3>();
+                    int AddIntersection(int a, int b)
+                    {
+                        float da = pos[a].X, db = pos[b].X;
+                        float t = (System.Math.Abs(da - db) < 1e-8f) ? 0f : da / (da - db);
+                        if (t < 0f) t = 0f; else if (t > 1f) t = 1f;
+                        var P = pos[a] + (pos[b] - pos[a]) * t; P.X = 0f;
+                        var UV = origUV[a] + (origUV[b] - origUV[a]) * t;
+                        int nearer = (t < 0.5f) ? a : b;
+                        var by = new byte[stride];
+                        System.Buffer.BlockCopy(src, nearer * stride, by, 0, stride);   // keep normal/tangent/skin of nearer vert
+                        extBytes.Add(by); extUV.Add(UV); extPos.Add(P);
+                        return vcount + extBytes.Count - 1;
+                    }
+                    Vector2 UVof(int ext) => ext < vcount ? origUV[ext] : extUV[ext - vcount];
+
+                    var map = new System.Collections.Generic.Dictionary<long, int>(vcount * 2); // (ext*2 + side) -> newIndex
+                    var newVertExt = new System.Collections.Generic.List<int>(vcount);
+                    var newVertRight = new System.Collections.Generic.List<bool>(vcount);
+                    var newIdx = new System.Collections.Generic.List<ushort>(idx.Length);
+
+                    int GetOrAdd(int ext, bool right)
+                    {
+                        long key = (long)ext * 2 + (right ? 1 : 0);
+                        if (map.TryGetValue(key, out int ni)) return ni;
+                        ni = newVertExt.Count;
+                        newVertExt.Add(ext); newVertRight.Add(right); map[key] = ni;
+                        return ni;
+                    }
+                    void EmitFan(System.Collections.Generic.List<int> poly, bool right)
+                    {
+                        for (int k = 1; k + 1 < poly.Count; k++)
+                        {
+                            newIdx.Add((ushort)GetOrAdd(poly[0], right));
+                            newIdx.Add((ushort)GetOrAdd(poly[k], right));
+                            newIdx.Add((ushort)GetOrAdd(poly[k + 1], right));
+                        }
+                    }
+
+                    var tri = new int[3]; var rs = new bool[3];
+                    var rightPoly = new System.Collections.Generic.List<int>(4);
+                    var leftPoly = new System.Collections.Generic.List<int>(4);
+                    int tris = idx.Length / 3;
+                    for (int t = 0; t < tris; t++)
+                    {
+                        int a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+                        bool ra = pos[a].X > 0f, rb = pos[b].X > 0f, rc = pos[c].X > 0f;
+                        int cnt = (ra ? 1 : 0) + (rb ? 1 : 0) + (rc ? 1 : 0);
+                        if (cnt == 3) { newIdx.Add((ushort)GetOrAdd(a, true)); newIdx.Add((ushort)GetOrAdd(b, true)); newIdx.Add((ushort)GetOrAdd(c, true)); continue; }
+                        if (cnt == 0) { newIdx.Add((ushort)GetOrAdd(a, false)); newIdx.Add((ushort)GetOrAdd(b, false)); newIdx.Add((ushort)GetOrAdd(c, false)); continue; }
+
+                        // triangle crosses px=0 → clip into a right-side and a left-side polygon (winding preserved)
+                        tri[0] = a; tri[1] = b; tri[2] = c; rs[0] = ra; rs[1] = rb; rs[2] = rc;
+                        rightPoly.Clear(); leftPoly.Clear();
+                        for (int k = 0; k < 3; k++)
+                        {
+                            int cur = tri[k]; bool curR = rs[k], nxtR = rs[(k + 1) % 3];
+                            if (curR) rightPoly.Add(cur); else leftPoly.Add(cur);
+                            if (curR != nxtR) { int ix = AddIntersection(cur, tri[(k + 1) % 3]); rightPoly.Add(ix); leftPoly.Add(ix); }
+                        }
+                        if (rightPoly.Count >= 3) EmitFan(rightPoly, true);
+                        if (leftPoly.Count >= 3) EmitFan(leftPoly, false);
+                    }
+
+                    int nvc = newVertExt.Count;
+                    if (nvc > 65535) continue;   // ushort index limit — leave this geom unsplit rather than corrupt it
+
+                    // rebuild vertex buffer (originals copied whole; synth verts from the extended pool)
+                    var nb = new byte[nvc * stride];
+                    for (int ni = 0; ni < nvc; ni++)
+                    {
+                        int ext = newVertExt[ni];
+                        if (ext < vcount) System.Buffer.BlockCopy(src, ext * stride, nb, ni * stride, stride);
+                        else System.Buffer.BlockCopy(extBytes[ext - vcount], 0, nb, ni * stride, stride);
+                    }
+
+                    vd.VertexBytes = nb; vd.VertexCount = nvc;
+                    ib.Indices = newIdx.ToArray(); ib.IndicesCount = (uint)newIdx.Count;
+                    geom.VerticesCount = (ushort)nvc;
+                    geom.IndicesCount = (uint)newIdx.Count;
+                    geom.TrianglesCount = (uint)(newIdx.Count / 3);
+
+                    for (int ni = 0; ni < nvc; ni++)
+                    {
+                        int ext = newVertExt[ni];
+                        var uv0 = UVof(ext);
+                        // Split on the V axis (texture stacked vertically), NOT U. The leg's natural cylinder
+                        // seam is a constant-U line running DOWN the leg; halving U put it on the atlas boundary
+                        // (u'=0.5) and it bled the full length. Halving V puts the boundary crossways → the
+                        // artifact is a short ring at a leg end (hip under shorts / ankle) instead of a long line.
+                        float v = uv0.Y * 0.5f + (newVertRight[ni] ? 0.5f : 0f);
+                        if (half) vd.SetHalf2(ni, uvc, new Half2(uv0.X, v));
+                        else vd.SetVector2(ni, uvc, new Vector2(uv0.X, v));
+                        if (ext >= vcount) vd.SetVector3(ni, posc, extPos[ext - vcount]);   // move synth vert onto the plane
+                    }
+                }
+            }
+            Renderer?.RenderableCache?.InvalidateDrawable(drawable);
         }
 
         // GustavosClothes: how many variants a component has for the currently loaded ped (0 = unknown/not loaded)
@@ -1514,6 +1920,189 @@ namespace CodeWalker
         {
             if (drawableName == null) return;
             liveTexTimes.Remove(drawableName); liveTexCache.Remove(drawableName);
+        }
+
+        // ── GustavosClothes: isolated 3D clothing thumbnails ─────────────────────────────────────────
+        // The archive shows the flat diffuse texture on its cards. To get a real 3D preview we render the
+        // ONE garment on the ped (isolated from other worn items) to the backbuffer, capture it, and let
+        // the app crop/key/resize it into a card PNG. Rendered in the render loop BEFORE the live frame so
+        // the user never sees the off-screen pass. Raw frame = R8G8B8A8 (RGBA), magenta = background key.
+        public sealed class GcThumbnailFrame { public byte[] Rgba; public int Width; public int Height; }
+        private sealed class GcThumbReq
+        {
+            public Drawable Drawable; public TextureDictionary Tex; public int Component; public int Warmup;
+            public DrawableBase Model; public TextureDictionary ModelTxd; public bool IsModel;   // vehicle/weapon/prop
+            public System.Threading.Tasks.TaskCompletionSource<GcThumbnailFrame> Tcs;
+        }
+        private readonly System.Collections.Concurrent.ConcurrentQueue<GcThumbReq> _gcThumbQueue
+            = new System.Collections.Concurrent.ConcurrentQueue<GcThumbReq>();
+        private GcThumbReq _gcThumbActive;
+        private bool _gcThumbRendering;   // true only during the isolated thumbnail render pass
+        private SharpDX.Direct3D11.Texture2D _gcStaging, _gcResolve;
+
+        /// <summary>Queue an isolated 3D thumbnail render for one clothing drawable. Completes with the
+        /// captured RGBA frame (magenta background) once the item has streamed in, or null on failure.</summary>
+        public System.Threading.Tasks.Task<GcThumbnailFrame> GcRequestThumbnailAsync(Drawable d, TextureDictionary t, int component)
+        {
+            var r = new GcThumbReq
+            {
+                Drawable = d, Tex = t, Component = component, Warmup = 22,
+                Tcs = new System.Threading.Tasks.TaskCompletionSource<GcThumbnailFrame>(
+                    System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously),
+            };
+            if (d == null) { r.Tcs.SetResult(null); return r.Tcs.Task; }
+            _gcThumbQueue.Enqueue(r);
+            return r.Tcs.Task;
+        }
+
+        /// <summary>Queue an isolated 3D thumbnail render for a standalone MODEL (vehicle / weapon / prop /
+        /// aircraft / boat) — framed to its bounding sphere on a magenta background.</summary>
+        public System.Threading.Tasks.Task<GcThumbnailFrame> GcRequestModelThumbnailAsync(DrawableBase model, TextureDictionary txd)
+        {
+            var r = new GcThumbReq
+            {
+                Model = model, ModelTxd = txd, IsModel = true, Warmup = 26,
+                Tcs = new System.Threading.Tasks.TaskCompletionSource<GcThumbnailFrame>(
+                    System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously),
+            };
+            if (model == null) { r.Tcs.SetResult(null); return r.Tcs.Task; }
+            _gcThumbQueue.Enqueue(r);
+            return r.Tcs.Task;
+        }
+
+        private void GcProcessThumbnail(SharpDX.Direct3D11.DeviceContext context)
+        {
+            if (_gcThumbActive == null && !_gcThumbQueue.TryDequeue(out _gcThumbActive)) return;
+            var req = _gcThumbActive;
+
+            // save the live camera + clear colour so the on-screen view is untouched
+            var camPos = camera.FollowEntity.Position;
+            var camTD = camera.TargetDistance; var camCD = camera.CurrentDistance;
+            var camRot = camera.CurrentRotation; var camTRot = camera.TargetRotation;
+            var savedClear = Renderer.DXMan.clearcolour;
+            try
+            {
+                if (req.IsModel)
+                {
+                    MoveCameraToView(req.Model.BoundingCenter, req.Model.BoundingSphereRadius);
+                    camera.CurrentRotation = new Vector3(0.9f * (float)Math.PI, 0.25f, 0f);   // 3/4 product angle
+                    camera.TargetRotation = camera.CurrentRotation;
+                    camera.UpdateProj = true;
+                }
+                else GcFrameThumbCamera(req.Component);
+                Renderer.DXMan.clearcolour = new Color(1f, 0f, 1f, 1f);   // magenta background key
+                Renderer.Update(0f, 0, 0);
+                Renderer.BeginRender(context);
+                Renderer.SelectedDrawable = null;
+                if (req.IsModel)
+                {
+                    // entity=null → identity transform; the model carries its own skeleton (same as RenderGcModel).
+                    try { Renderer.RenderDrawable(req.Model, null, null, 0, req.ModelTxd, null, null, null, null, false, false); } catch { }
+                }
+                else
+                {
+                    _gcThumbRendering = true;
+                    try { RenderSelectedItem(req.Drawable, req.Tex); } catch { }   // ONLY the garment (no ped body)
+                    finally { _gcThumbRendering = false; }
+                }
+                Renderer.RenderQueued();
+                Renderer.RenderFinalPass();
+                Renderer.EndRender();
+
+                if (--req.Warmup <= 0)
+                {
+                    GcThumbnailFrame frame = null;
+                    try { frame = GcCaptureBackbuffer(); } catch { frame = null; }
+                    _gcThumbActive = null;
+                    req.Tcs.TrySetResult(frame);
+                }
+            }
+            catch
+            {
+                var r = _gcThumbActive; _gcThumbActive = null; r?.Tcs.TrySetResult(null);
+            }
+            finally
+            {
+                Renderer.DXMan.clearcolour = savedClear;
+                camera.FollowEntity.Position = camPos;
+                camera.TargetDistance = camTD; camera.CurrentDistance = camCD;
+                camera.CurrentRotation = camRot; camera.TargetRotation = camTRot;
+                camera.UpdateProj = true;
+            }
+        }
+
+        // Front-facing framing per ped component (Z-up; ped origin ≈ waist, feet ≈ -0.97, head ≈ +0.65).
+        private void GcFrameThumbCamera(int component)
+        {
+            float centerZ, dist;
+            switch (component)
+            {
+                case 3: case 8: case 9: case 11:                 // uppr / undershirt / armor / top (jbib)
+                    centerZ = 0.15f; dist = 1.45f; break;
+                case 4: centerZ = -0.45f; dist = 1.55f; break;  // lowr — legs
+                case 6: centerZ = -0.85f; dist = 0.95f; break;  // feet — shoes
+                case 0: case 1: case 2: centerZ = 0.60f; dist = 0.70f; break; // head/berd/hair
+                default: centerZ = -0.15f; dist = 2.10f; break; // full body
+            }
+            camera.FollowEntity.Position = new Vector3(0f, 0f, centerZ);
+            camera.TargetDistance = camera.CurrentDistance = dist;
+            camera.CurrentRotation = new Vector3((float)Math.PI, 0.12f, 0f);
+            camera.TargetRotation = camera.CurrentRotation;
+            camera.UpdateProj = true;
+        }
+
+        private GcThumbnailFrame GcCaptureBackbuffer()
+        {
+            var dx = Renderer.DXMan;
+            var dev = dx.device; var ctx = dx.context; var bb = dx.backbuffer;
+            if (dev == null || ctx == null || bb == null) return null;
+            var desc = bb.Description;
+            int w = desc.Width, h = desc.Height;
+
+            SharpDX.Direct3D11.Texture2D copySrc = bb;
+            if (desc.SampleDescription.Count > 1)   // MSAA backbuffer → resolve to a single-sample copy first
+            {
+                if (_gcResolve == null || _gcResolve.Description.Width != w || _gcResolve.Description.Height != h)
+                {
+                    _gcResolve?.Dispose();
+                    _gcResolve = new SharpDX.Direct3D11.Texture2D(dev, new SharpDX.Direct3D11.Texture2DDescription
+                    {
+                        Width = w, Height = h, MipLevels = 1, ArraySize = 1, Format = desc.Format,
+                        SampleDescription = new SharpDX.DXGI.SampleDescription(1, 0),
+                        Usage = SharpDX.Direct3D11.ResourceUsage.Default,
+                        BindFlags = SharpDX.Direct3D11.BindFlags.ShaderResource,
+                        CpuAccessFlags = SharpDX.Direct3D11.CpuAccessFlags.None,
+                        OptionFlags = SharpDX.Direct3D11.ResourceOptionFlags.None,
+                    });
+                }
+                ctx.ResolveSubresource(bb, 0, _gcResolve, 0, desc.Format);
+                copySrc = _gcResolve;
+            }
+
+            if (_gcStaging == null || _gcStaging.Description.Width != w || _gcStaging.Description.Height != h)
+            {
+                _gcStaging?.Dispose();
+                _gcStaging = new SharpDX.Direct3D11.Texture2D(dev, new SharpDX.Direct3D11.Texture2DDescription
+                {
+                    Width = w, Height = h, MipLevels = 1, ArraySize = 1, Format = desc.Format,
+                    SampleDescription = new SharpDX.DXGI.SampleDescription(1, 0),
+                    Usage = SharpDX.Direct3D11.ResourceUsage.Staging,
+                    BindFlags = SharpDX.Direct3D11.BindFlags.None,
+                    CpuAccessFlags = SharpDX.Direct3D11.CpuAccessFlags.Read,
+                    OptionFlags = SharpDX.Direct3D11.ResourceOptionFlags.None,
+                });
+            }
+
+            ctx.CopyResource(copySrc, _gcStaging);
+            var box = ctx.MapSubresource(_gcStaging, 0, SharpDX.Direct3D11.MapMode.Read, SharpDX.Direct3D11.MapFlags.None);
+            try
+            {
+                var bytes = new byte[w * h * 4];
+                for (int y = 0; y < h; y++)
+                    System.Runtime.InteropServices.Marshal.Copy(box.DataPointer + y * box.RowPitch, bytes, y * w * 4, w * 4);
+                return new GcThumbnailFrame { Rgba = bytes, Width = w, Height = h };
+            }
+            finally { ctx.UnmapSubresource(_gcStaging, 0); }
         }
 
         private void SetComponentDrawable(int compIndex, int itemIndex)

@@ -235,6 +235,12 @@ namespace CodeWalker.Rendering
         {
             boundcomps.Invalidate(bounds);
         }
+        // GustavosClothes: evict a drawable's cached GPU geometry so a modified mesh (e.g. the tattoo
+        // studio's per-arm UV split) is re-uploaded on the next frame.
+        public void InvalidateDrawable(DrawableBase drawable)
+        {
+            renderables.Invalidate(drawable);
+        }
         public void Invalidate(BasePathData path)
         {
             pathbatches.Invalidate(path);

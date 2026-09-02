@@ -1851,6 +1851,9 @@ namespace CodeWalker.Rendering
             return retval;
         }
 
+        /// <summary>Optional host-provided live diffuse for an actual ped component.</summary>
+        public Func<Ped, int, Texture> PedDiffuseOverrideProvider { get; set; }
+
         public void RenderPed(Ped ped)
         {
 
@@ -1918,7 +1921,11 @@ namespace CodeWalker.Rendering
 
             if (drawFlag)
             {
-                RenderDrawable(drawable, null, ped.RenderEntity, 0, td, texture, ac, cloth, expr);
+                var liveOverride = PedDiffuseOverrideProvider?.Invoke(ped, i);
+                if (liveOverride != null)
+                    RenderDrawable(drawable, null, ped.RenderEntity, 0, td, liveOverride, ac, cloth, expr, false, true);
+                else
+                    RenderDrawable(drawable, null, ped.RenderEntity, 0, td, texture, ac, cloth, expr);
             }
         }
 

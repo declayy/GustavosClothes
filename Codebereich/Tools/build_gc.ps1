@@ -1,19 +1,20 @@
-# GustavosClothes — obfuscated single-file build (GC only), D:\GHub paths.
-# Mirrors Tools\build_release.ps1 Build-One, scoped to GustavosClothes.App.
+# GustavosClothes — obfuscated single-file build (GC only).
+# Mirrors Tools\build_release.ps1 Build-One, scoped to GustavosClothes.App. All paths resolve from
+# this script so the protected release cannot silently build from a stale developer drive.
 $ErrorActionPreference = "Stop"
-$root    = "D:\GHub\GustavosClothes\Codebereich"
+$root    = (Resolve-Path (Join-Path $PSScriptRoot "..\")).Path
 $cli     = "$root\Tools\ConfuserEx\Confuser.CLI.exe"
 # Aelteres, SELBST-ENTHALTENES GustavosCrypt (kein GustavosCrypt.Runtime-Dep -> single-file-tauglich).
 # Das neuere aus GustavosProtector injiziert eine externe GustavosCrypt.Runtime.dll, die in einer
 # Single-File-Exe fehlt -> FileNotFoundException beim Start. Token-Verschluesselung kann beide.
 $gcrypt  = "$root\Tools\GustavosCrypt\GustavosCrypt.dll"
 $dotnet  = "dotnet"
-$release = "$root\_obf_out"
+$release = Join-Path (Split-Path $root -Parent) "ProductionReady"
 $rid     = "win-x64"
 $kw      = "license,licence,valid,verify,activate,key,hwid,token,sign,auth,check"
 
 $Proj        = "$root\GustavosClothes.App\GustavosClothes.App.csproj"
-$Crproj      = "$root\Tools\GC_bin.crproj"
+$Crproj      = "$root\Tools\GC_bin.generated.crproj"
 $ConfusedDir = "$root\Tools\ConfusedBin"
 $OutName     = "GustavosClothes.exe"
 
@@ -54,8 +55,20 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 Write-Host "=== [2/5] ConfuserEx ===" -ForegroundColor Cyan
 if (Test-Path $ConfusedDir) { Remove-Item "$ConfusedDir\*" -Recurse -Force -ErrorAction SilentlyContinue }
+$crprojText = @"
+<?xml version="1.0" encoding="utf-8"?>
+<project outputDir="$ConfusedDir" baseDir="$binDir" xmlns="http://confuser.codeplex.com">
+  <rule pattern="true" preset="none" inherit="false">
+    <protection id="anti ildasm" />
+    <protection id="ctrl flow"><argument name="type" value="Switch" /><argument name="predicate" value="Normal" /><argument name="intensity" value="80" /><argument name="depth" value="8" /></protection>
+  </rule>
+  <module path="GustavosClothes.App.dll" />
+  <module path="GustavosClothes.License.dll" />
+</project>
+"@
+Set-Content -Path $Crproj -Value $crprojText -Encoding UTF8
 $before = Get-Date
-try { & $cli $Crproj } catch {}
+try { & $cli $Crproj } catch {} finally { Remove-Item $Crproj -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 300
 $fresh = Get-ChildItem "$ConfusedDir\*.dll" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $before.AddMinutes(-5) }
 if (-not $fresh) { throw "confuser produced no fresh output" }

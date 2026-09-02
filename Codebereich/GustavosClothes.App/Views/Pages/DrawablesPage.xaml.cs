@@ -10,6 +10,7 @@ namespace GustavosClothes.App.Views.Pages;
 public partial class DrawablesPage : Page, IRefreshablePage
 {
     private static readonly string CacheDir = ArchiveService.StandardDir;
+    private bool _importBusy;
 
     public DrawablesPage()
     {
@@ -33,12 +34,19 @@ public partial class DrawablesPage : Page, IRefreshablePage
     private async void Page_Drop(object sender, System.Windows.DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
-        var dropped = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
-        // CollectYdds recurses into subdirectories — large packs (thousands of files) would freeze
-        // the UI thread for several seconds. Task.Run moves the filesystem scan off the dispatcher.
-        var ydds = await Task.Run(() => CollectYdds(dropped));
-        if (ydds.Count == 0) { ToastService.Info("Keine .ydd-Dateien gefunden (auch keine in Unterordnern)."); return; }
-        await ImportYddsAsync(ydds);
+        try
+        {
+            var dropped = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
+            // CollectYdds recurses into subdirectories — large packs (thousands of files) would freeze
+            // the UI thread for several seconds. Task.Run moves the filesystem scan off the dispatcher.
+            var ydds = await Task.Run(() => CollectYdds(dropped));
+            if (ydds.Count == 0) { ToastService.Info("Keine .ydd-Dateien gefunden (auch keine in Unterordnern)."); return; }
+            await ImportYddsAsync(ydds);
+        }
+        catch (Exception ex)
+        {
+            ToastService.Error("Import fehlgeschlagen: " + ex.Message);
+        }
     }
 
     /// <summary>Expand dropped/picked paths into .ydd files — recursing into folders (clothing packs),
@@ -93,8 +101,35 @@ public partial class DrawablesPage : Page, IRefreshablePage
     /// freezes, then updates the project + grid once.</summary>
     private async Task ImportYddsAsync(IReadOnlyList<string> ydds, ClothSex? forcedSex = null)
     {
+        if (_importBusy) return;
+        _importBusy = true;
+        SetImportBusy(true);
+        try { await ImportYddsCoreAsync(ydds, forcedSex); }
+        finally
+        {
+            _importBusy = false;
+            SetImportBusy(false);
+        }
+    }
+
+    private void SetImportBusy(bool busy)
+    {
+        LoadGtaBtn.IsEnabled = !busy;
+        ResetCustomBtn.IsEnabled = !busy;
+        ResetArchiveBtn.IsEnabled = !busy;
+        ImportFolderBtn.IsEnabled = !busy;
+        AddMaleBtn.IsEnabled = !busy;
+        AddFemaleBtn.IsEnabled = !busy;
+        RemoveBtn.IsEnabled = !busy;
+        LoadingText.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        LoadingText.Text = busy ? "Import läuft …" : string.Empty;
+    }
+
+    private async Task ImportYddsCoreAsync(IReadOnlyList<string> ydds, ClothSex? forcedSex = null)
+    {
         var project = ProjectState.Current;
-        if (project == null || ydds.Count == 0) return;
+        if (project == null) { ToastService.Error("Kein Projekt aktiv. Erstelle oder öffne eines."); return; }
+        if (ydds.Count == 0) { ToastService.Info("Keine .ydd-Dateien zum Importieren."); return; }
 
         // The active sex filter overrides; else auto-detect per file; unclassifiable → ask once.
         ClothSex? forced = forcedSex
@@ -228,6 +263,9 @@ public partial class DrawablesPage : Page, IRefreshablePage
     // Called when this (cached) page is shown again. Only re-scan the archive when the PROJECT
     // actually changed — re-iterating thousands of archive entries on every tab switch was a
     // big part of the navigation lag. The grid itself is always cheap to refresh (virtualised).
+    /// <summary>Set by the Archive launchpad: the .ydd path of a clothing item to open + select here.</summary>
+    public static string? PendingSelectPath;
+
     public void OnShown()
     {
         if (!ReferenceEquals(_lastLoadedProject, ProjectState.Current))
@@ -236,6 +274,45 @@ public partial class DrawablesPage : Page, IRefreshablePage
             _lastLoadedProject = ProjectState.Current;
         }
         RefreshList();
+        TrySelectPending();
+    }
+
+    // Archive → "Bearbeiten": pull the clicked standard/vanilla item into the project (it isn't
+    // auto-added), then reveal + select it so the user lands right on the piece they clicked.
+    private void TrySelectPending()
+    {
+        var path = PendingSelectPath;
+        if (string.IsNullOrEmpty(path)) return;
+        PendingSelectPath = null;
+
+        var project = ProjectState.Current;
+        if (project == null) return;
+
+        var item = project.AllDrawables.FirstOrDefault(d => string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        if (item == null)
+        {
+            var d = ArchiveService.GetDrawableByPath(path);
+            if (d != null)
+            {
+                (d.Sex == ClothSex.Male ? project.MaleDrawables : project.FemaleDrawables).Add(d);
+                item = d;
+            }
+        }
+        if (item == null) return;
+
+        // Make sure it's visible: no search filter, show all sexes.
+        if (SearchBox != null) SearchBox.Text = "";
+        FilterAll.IsChecked = true;
+        RefreshList();
+
+        // Select + scroll once the list has rendered.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            DrawablesList.SelectedItem = item;
+            DrawablesList.ScrollIntoView(item);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+
+        ToastService.Success($"„{item.Type.Label()} {item.Index:000}“ aus dem Archiv geöffnet.");
     }
 
     // Re-attach the user's OWN custom drawables (their persistent library) to the project.
@@ -266,7 +343,10 @@ public partial class DrawablesPage : Page, IRefreshablePage
     // SelectionChanged events as they bind during rendering — without this guard, the Sex handler
     // would call RefreshList again, re-binding the combos, firing again → infinite recursion
     // (stack overflow). User-initiated changes happen after rendering, when this is false.
-    private bool _suppressGridEvents;
+    // Initialized to TRUE (field initializer runs before InitializeComponent) so the combos'
+    // initial SelectedIndex can't fire their Changed handlers into not-yet-built controls; the ctor
+    // resets it to false once the page is loaded.
+    private bool _suppressGridEvents = true;
 
     private void RefreshList()
     {
@@ -433,11 +513,45 @@ public partial class DrawablesPage : Page, IRefreshablePage
                         "Erledigt", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private async void LoadGtaMale_Click(object sender, RoutedEventArgs e)
-        => await LoadGtaDrawables(ClothSex.Male);
+    // ONE button: pull everything from the GTA files — clothing (M+W) + vehicles/aircraft/boats/weapons.
+    private async void LoadGtaAll_Click(object sender, RoutedEventArgs e)
+    {
+        SetLoading(true);
+        var progress = new Progress<string>(msg => Dispatcher.Invoke(() => LoadingText.Text = msg));
+        try
+        {
+            var r = await GtaImport.LoadEverythingAsync(progress);
+            if (!r.CacheReady)
+            {
+                MessageBox.Show("GTA-V-Ordner nicht gesetzt oder Laden fehlgeschlagen. Gehe zu Einstellungen → GTA-V-Installation.",
+                    "GTA V erforderlich", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
-    private async void LoadGtaFemale_Click(object sender, RoutedEventArgs e)
-        => await LoadGtaDrawables(ClothSex.Female);
+            // Pull the freshly-archived standard clothing into the current project view.
+            var project = ProjectState.Current!;
+            foreach (var sex in new[] { ClothSex.Male, ClothSex.Female })
+            {
+                var collection = sex == ClothSex.Male ? project.MaleDrawables : project.FemaleDrawables;
+                var seen = new HashSet<string>(collection.Count, StringComparer.OrdinalIgnoreCase);
+                foreach (var x in collection) seen.Add(x.FilePath);
+                foreach (var d in ArchiveService.GetDrawables(sex, customOnly: false))
+                    if (seen.Add(d.FilePath)) collection.Add(d);
+            }
+
+            RefreshList();
+            ToastService.Success($"GTA-V-Assets geladen — Kleidung ins Archiv, {r.Catalog} Fahrzeuge/Waffen indexiert.");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"GTA-V-Assets konnten nicht geladen werden:\n{ex.Message}",
+                "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetLoading(false);
+        }
+    }
 
     private async Task LoadGtaDrawables(ClothSex sex)
     {
@@ -663,9 +777,14 @@ public partial class DrawablesPage : Page, IRefreshablePage
 
     private void SetLoading(bool loading)
     {
-        LoadGtaMaleBtn.IsEnabled   = !loading;
-        LoadGtaFemaleBtn.IsEnabled = !loading;
+        LoadGtaBtn.IsEnabled       = !loading;
+        ImportFolderBtn.IsEnabled  = !loading;
+        AddMaleBtn.IsEnabled       = !loading;
+        AddFemaleBtn.IsEnabled     = !loading;
+        ResetCustomBtn.IsEnabled   = !loading;
+        ResetArchiveBtn.IsEnabled  = !loading;
+        RemoveBtn.IsEnabled        = !loading;
         LoadingText.Visibility     = loading ? Visibility.Visible : Visibility.Collapsed;
-        if (!loading) LoadingText.Text = "Lädt …";
+        LoadingText.Text = loading ? "GTA V-Archiv wird eingelesen …" : "Import bereit";
     }
 }

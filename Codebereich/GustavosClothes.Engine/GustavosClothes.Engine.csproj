@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!--
+    ARCHITECTURE BOUNDARY — read before adding a reference.
+
+    This project is the NATIVE engine core. It must never reference CodeWalker, Blender tooling,
+    Sollumz or any other third-party GTA tool: those are research references, not runtime
+    dependencies. The absence of such a reference here is what makes the boundary enforceable by
+    the compiler rather than by discipline.
+
+    Adapters that still bridge to an external library live OUTSIDE this project (in the app layer)
+    and are consumed here only through the interfaces in Abstractions/.
+  -->
+
+</Project>

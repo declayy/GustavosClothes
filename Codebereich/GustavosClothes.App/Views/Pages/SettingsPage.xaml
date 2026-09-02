@@ -6,14 +6,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,28">
 
-            <TextBlock Text="Einstellungen" FontSize="22" FontWeight="Bold"
-                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+            <TextBlock Text="Einstellungen" Style="{StaticResource PageTitleStyle}"/>
             <TextBlock Text="GustavosAssetEditor nach deinen Wünschen einrichten."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,28"/>
+                       Style="{StaticResource PageSubtitleStyle}"/>
 
             <!-- General -->
-            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
+                <Border Style="{StaticResource PageCardStyle}" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Allgemein" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
@@ -30,8 +28,7 @@
             </Border>
 
             <!-- GTA V Folder -->
-            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
+                <Border Style="{StaticResource PageCardStyle}" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="GTA-V-Installation" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
@@ -44,7 +41,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="GtaFolderBox" Style="{StaticResource ModernTextBoxStyle}"
                                  IsReadOnly="True"/>
-                        <Button Grid.Column="1" Content="Wählen" Margin="8,0,0,0"
+                        <Button x:Name="BrowseGtaButton" Grid.Column="1" Content="Wählen" Margin="8,0,0,0"
                                 Style="{StaticResource GhostButtonStyle}"
                                 Click="BrowseGtaFolder_Click"/>
                     </Grid>
@@ -52,8 +49,7 @@
             </Border>
 
             <!-- License -->
-            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,16">
+                <Border Style="{StaticResource PageCardStyle}" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Lizenz" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
@@ -64,14 +60,13 @@
                         <TextBlock x:Name="LicenseStatusText" Text="Lizenz aktiv"
                                    FontSize="13" Foreground="{StaticResource SuccessBrush}"/>
                     </StackPanel>
-                    <Button Content="Lizenz deaktivieren" Style="{StaticResource GhostButtonStyle}"
+                    <Button x:Name="DeactivateButton" Content="Lizenz deaktivieren" Style="{StaticResource GhostButtonStyle}"
                             HorizontalAlignment="Left" Click="Deactivate_Click"/>
                 </StackPanel>
             </Border>
 
             <!-- About -->
-            <Border Padding="24,20" CornerRadius="14" Background="{StaticResource BgCardBrush}"
-                    Margin="0,0,0,24">
+                <Border Style="{StaticResource PageCardStyle}" Margin="0,0,0,24">
                 <StackPanel>
                     <TextBlock Text="Über" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12"/>
@@ -82,11 +77,11 @@
                     <TextBlock Text="Der All-in-One-Editor für GTA-V-/FiveM-Assets — Kleidung, Texturen, Stickerei &amp; mehr."
                                FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,12"/>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="📂 App-Daten" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                        <Button Content="App-Daten" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
                                 ToolTip="Archiv, Working-Copies, Logs, Autosave" Click="OpenAppData_Click"/>
-                        <Button Content="📂 Logs" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                        <Button Content="Logs" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
                                 Click="OpenLogs_Click"/>
-                        <Button Content="📂 Working-Copies" Style="{StaticResource GhostButtonStyle}"
+                        <Button Content="Working-Copies" Style="{StaticResource GhostButtonStyle}"
                                 ToolTip="Bearbeitete/importierte Texturen" Click="OpenWork_Click"/>
                     </StackPanel>
                 </StackPanel>

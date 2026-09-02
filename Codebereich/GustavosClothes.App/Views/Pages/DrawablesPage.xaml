@@ -7,6 +7,43 @@
       Background="{StaticResource PageBackgroundBrush}">
 
     <Page.Resources>
+        <Style x:Key="DrawableHeaderStyle" TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="#17101F"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style x:Key="DrawableRowStyle" TargetType="ListViewItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="row" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding RelativeSource={RelativeSource AncestorType=ListView}, Path=View.Columns}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="row" Property="Background" Value="#17121F"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="row" Property="Background" Value="#29183C"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <conv:DrawableTypeLabelConverter x:Key="TypeLabel"/>
         <ObjectDataProvider x:Key="DrawableTypeValues" MethodName="GetValues"
                             ObjectType="{x:Type sys:Enum}">
@@ -22,92 +59,87 @@
         </ObjectDataProvider>
     </Page.Resources>
 
-    <Grid Margin="32,28">
+    <Grid Margin="28,24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Bibliothek" FontSize="22" FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,3"/>
-                <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="12,0,0,6"
-                           FontSize="13" Foreground="{StaticResource TextMutedBrush}"/>
-            </StackPanel>
-            <TextBlock Text="Alle Teile verwalten — GTA-V-Vanilla-Teile laden oder eigene .ydd-Dateien importieren."
-                       FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>
-        </StackPanel>
-
-        <!-- Primary: load the GTA V archive -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
-            <Button x:Name="LoadGtaMaleBtn" Content="GTA V laden — Männer"
-                    Style="{StaticResource PrimaryButtonStyle}" Click="LoadGtaMale_Click"/>
-            <Button x:Name="LoadGtaFemaleBtn" Content="GTA V laden — Frauen"
-                    Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="LoadGtaFemale_Click"/>
-            <Button x:Name="ResetCustomBtn" Content="♻  Eigene Items zurücksetzen"
-                    Style="{StaticResource GhostButtonStyle}" Margin="20,0,0,0" Click="ResetCustom_Click"
-                    ToolTip="Löscht NUR die importierten Packs / bearbeiteten Items (Standard bleibt) — um ein Pack sauber neu zu importieren, ohne Dubletten."/>
-            <Button x:Name="ResetArchiveBtn" Content="♻  Archiv zurücksetzen"
-                    Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0" Click="ResetArchive_Click"
-                    ToolTip="Löscht das komplette Archiv (Standard + eigene Items) und baut es beim nächsten „GTA V laden&quot; neu auf — z. B. wenn Teile nicht richtig geladen wurden."/>
-            <TextBlock x:Name="LoadingText" Text="Lädt …"
-                       Foreground="{StaticResource BrandAccentBrush}"
-                       FontSize="13" VerticalAlignment="Center"
-                       Margin="14,0,0,0" Visibility="Collapsed"/>
-        </StackPanel>
-
-        <!-- Manage: import / remove / bulk-type / filter / search -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,16">
-            <Button Content="📦 Pack / Ordner" Style="{StaticResource GhostButtonStyle}"
-                    ToolTip="Ein ganzes Kleidungspack importieren — der Ordner wird rekursiv nach .ydd durchsucht (Geschlecht/Typ automatisch erkannt)."
-                    Click="ImportFolder_Click"/>
-            <Button Content="＋ Eigene (♂)" Style="{StaticResource GhostButtonStyle}"
-                    Margin="6,0,0,0" ToolTip="Eigene .ydd-Dateien als Männer-Teile importieren" Click="AddMale_Click"/>
-            <Button Content="＋ Eigene (♀)" Style="{StaticResource GhostButtonStyle}"
-                    Margin="6,0,0,0" ToolTip="Eigene .ydd-Dateien als Frauen-Teile importieren" Click="AddFemale_Click"/>
-            <Button Content="🗑 Entfernen" Style="{StaticResource GhostButtonStyle}"
-                    Margin="6,0,0,0" ToolTip="Markierte Teile entfernen" Click="Remove_Click"/>
-
-            <Border Width="1" Background="{StaticResource TextMutedBrush}" Opacity="0.35" Margin="14,3"/>
-            <TextBlock Text="Markierte → Typ:" VerticalAlignment="Center" FontSize="12"
-                       Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0"/>
-            <ComboBox x:Name="BulkTypeCombo" Width="140" VerticalAlignment="Center"
-                      ItemsSource="{Binding Source={StaticResource DrawableTypeValues}}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate><TextBlock Text="{Binding Converter={StaticResource TypeLabel}}"/></DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button Content="✔ Anwenden" Style="{StaticResource GhostButtonStyle}"
-                    Margin="6,0,0,0" Click="BulkSetType_Click"/>
-
-            <!-- Filter + search pushed to the right -->
-            <Border CornerRadius="8" Background="{StaticResource BgCardBrush}" Padding="3"
-                    Margin="16,0,0,0" HorizontalAlignment="Right">
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="FilterAll" Content="Alle" IsChecked="True"
-                                 Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
-                    <RadioButton x:Name="FilterMale" Content="Männer"
-                                 Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
-                    <RadioButton x:Name="FilterFemale" Content="Frauen"
-                                 Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
+                    <TextBlock Text="KLEIDUNG / BIBLIOTHEK" Style="{StaticResource PageTitleStyle}"/>
+                    <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="12,0,0,6"
+                               FontSize="12" Foreground="{StaticResource BrandAccentBrush}"/>
+                </StackPanel>
+                <TextBlock Text="Importiere, ordne und kontrolliere deine Garments, bevor sie in Anprobe oder Build gehen."
+                           Style="{StaticResource PageSubtitleStyle}" Margin="0,3,0,0"/>
+            </StackPanel>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,8"
+                    Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+                    CornerRadius="8">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0"/>
+                    <TextBlock Text="WERKSTATT BEREIT" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
-            <TextBox x:Name="SearchBox" Width="220" VerticalAlignment="Center" Margin="10,0,0,0"
-                     Style="{StaticResource ModernTextBoxStyle}"
-                     ToolTip="Nach Name suchen"
-                     TextChanged="SearchBox_TextChanged"/>
-        </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="0,0,0,16" Padding="12"
+                Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" CornerRadius="10">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
+                <Button x:Name="LoadGtaBtn" Grid.Column="0" Content="GTA V-Archiv laden" Style="{StaticResource PrimaryButtonStyle}"
+                        Click="LoadGtaAll_Click" ToolTip="Vanilla-Garments aus GTA V einlesen"/>
+                <Button x:Name="ImportFolderBtn" Grid.Column="1" Content="Pack importieren" Style="{StaticResource GhostButtonStyle}"
+                        Margin="8,0,0,0" Click="ImportFolder_Click" ToolTip="Einen Kleidungspack rekursiv importieren"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                    <Button x:Name="AddMaleBtn" Content="Eigene ♂" Style="{StaticResource GhostButtonStyle}"
+                        Click="AddMale_Click" ToolTip="Eigene .ydd-Dateien als Männerteile importieren"/>
+                    <Button x:Name="AddFemaleBtn" Content="Eigene ♀" Style="{StaticResource GhostButtonStyle}"
+                        Margin="6,0,0,0" Click="AddFemale_Click" ToolTip="Eigene .ydd-Dateien als Frauenteile importieren"/>
+                </StackPanel>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <TextBlock x:Name="LoadingText" Text="Import bereit" VerticalAlignment="Center"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
+                    <Button x:Name="ResetCustomBtn" Content="Eigene leeren" Style="{StaticResource GhostButtonStyle}"
+                        Margin="16,0,0,0" Padding="10,6" Click="ResetCustom_Click" ToolTip="Nur importierte Items entfernen"/>
+                    <Button x:Name="ResetArchiveBtn" Content="Archiv leeren" Style="{StaticResource GhostButtonStyle}"
+                        Margin="6,0,0,0" Padding="10,6" Click="ResetArchive_Click" ToolTip="Standard- und eigene Items entfernen"/>
+                </StackPanel>
+                <Border Grid.Column="4" Background="{StaticResource BgInputBrush}" CornerRadius="7" Padding="3" Margin="12,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="FilterAll" Content="Alle" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
+                        <RadioButton x:Name="FilterMale" Content="Männer" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
+                        <RadioButton x:Name="FilterFemale" Content="Frauen" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,4" Cursor="Hand" Checked="Filter_Changed"/>
+                    </StackPanel>
+                </Border>
+                <TextBox x:Name="SearchBox" Grid.Column="5" Style="{StaticResource ModernTextBoxStyle}"
+                         ToolTip="Nach Name oder Typ suchen" TextChanged="SearchBox_TextChanged"/>
+            </Grid>
+        </Border>
 
         <!-- Drawables list -->
-        <Border Grid.Row="3" CornerRadius="10" Background="{StaticResource BgCardBrush}"
+        <Border Grid.Row="2" CornerRadius="10" Background="{StaticResource BgCardBrush}"
                 ClipToBounds="True">
             <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="14,12,14,8">
+                    <TextBlock Text="ASSET-LISTE" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}"/>
+                    <Button x:Name="RemoveBtn" Content="Auswahl entfernen" Style="{StaticResource GhostButtonStyle}"
+                            Margin="16,0,0,0" Padding="10,6" Click="Remove_Click" ToolTip="Markierte Teile entfernen"/>
+                    <ComboBox x:Name="BulkTypeCombo" Width="150" Margin="8,0,0,0"
+                              ItemsSource="{Binding Source={StaticResource DrawableTypeValues}}">
+                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource TypeLabel}}"/></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Typ anwenden" Style="{StaticResource GhostButtonStyle}"
+                            Margin="6,0,0,0" Padding="10,6" Click="BulkSetType_Click"/>
+                </StackPanel>
                 <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            MaxWidth="360">
+                            MaxWidth="360" Grid.Row="1">
                     <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="46"
                                HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" Opacity="0.55"/>
                     <TextBlock Text="Bibliothek noch leer" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,0"
@@ -115,10 +147,17 @@
                     <TextBlock Text="Lade oben GTA-V-Teile oder importiere eigene .ydd-Dateien, um deine Bibliothek zu füllen."
                                FontSize="12.5" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"
                                Foreground="{StaticResource TextMutedBrush}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                        <Button Content="GTA V-Archiv laden" Style="{StaticResource PrimaryButtonStyle}"
+                            Click="LoadGtaAll_Click"/>
+                        <Button Content="Pack importieren" Style="{StaticResource GhostButtonStyle}"
+                            Margin="8,0,0,0" Click="ImportFolder_Click"/>
+                        </StackPanel>
                 </StackPanel>
 
-                <ListView x:Name="DrawablesList" Background="Transparent"
+                <ListView x:Name="DrawablesList" Grid.Row="1" Background="Transparent"
                           BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                          ItemContainerStyle="{StaticResource DrawableRowStyle}"
                           SelectionMode="Extended" Visibility="Collapsed"
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"

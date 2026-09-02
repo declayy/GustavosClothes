@@ -1,0 +1,255 @@
+<Page x:Class="GustavosClothes.App.Views.Pages.MloStudioPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource PageBackgroundBrush}"
+      FontFamily="Bahnschrift, Segoe UI Variable Text, Segoe UI">
+
+    <Page.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,14,0,6"/>
+        </Style>
+        <Style x:Key="Mono" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Cascadia Code, Consolas"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="Input" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource BgInputBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource BrandAccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BgCardBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource BgCardHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ListHead" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Cascadia Code, Consolas"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource BrandSecondaryBrush}"/>
+            <Setter Property="Margin" Value="2,14,0,4"/>
+        </Style>
+        <Style x:Key="ListMini" TargetType="ListBox">
+            <Setter Property="Background" Value="{StaticResource BgInputBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="Cascadia Code, Consolas"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="24,18,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="330"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,0,0,16">
+            <Path Data="{StaticResource IcMlo}" Width="26" Height="26" Stretch="Uniform" VerticalAlignment="Center"
+                  Stroke="{StaticResource BrandAccentBrush}" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="MLO-STUDIO" Style="{StaticResource PageTitleStyle}"/>
+                <TextBlock Text="Interior inspizieren · Räume/Portals/Entity-Sets · Objekt-Archiv · retexturieren"
+                           Style="{StaticResource PageSubtitleStyle}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- LEFT: MLO picker + inspector -->
+                <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource BgCardBrush}" CornerRadius="8"
+                BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" Padding="16,12" Margin="0,0,14,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="MLO (GTA-ARCHIV)" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                <ComboBox DockPanel.Dock="Top" x:Name="MloCombo" IsEditable="True" IsTextSearchEnabled="True"
+                          Background="{StaticResource BgInputBrush}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13"/>
+                <Button x:Name="LoadMloBtn" DockPanel.Dock="Top" Style="{StaticResource GhostBtn}" Margin="0,10,0,0"
+                        Background="{StaticResource BrandGradientBrush}" Foreground="White"
+                        Content="MLO laden" Click="LoadMlo_Click"/>
+                <TextBlock DockPanel.Dock="Top" x:Name="MloSummary" Style="{StaticResource Mono}" Margin="2,10,0,0" TextWrapping="Wrap"/>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Style="{StaticResource GhostBtn}" Content="Neu importieren" Click="ImportMlo_Click" ToolTip="MLO aus GTA V Ordner importieren"/>
+                    <Button Style="{StaticResource GhostBtn}" Content="Neu erstellen" Click="CreateMlo_Click" ToolTip="Leeres MLO ymap erstellen"/>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="RoomsHead" Text="RÄUME" Style="{StaticResource ListHead}"/>
+                        <ListBox x:Name="RoomsList" Style="{StaticResource ListMini}" Height="150" SelectionChanged="Node_Changed"/>
+                        <TextBlock x:Name="PortalsHead" Text="PORTALS" Style="{StaticResource ListHead}"/>
+                        <ListBox x:Name="PortalsList" Style="{StaticResource ListMini}" Height="120" SelectionChanged="Node_Changed"/>
+                        <TextBlock x:Name="SetsHead" Text="ENTITY-SETS" Style="{StaticResource ListHead}"/>
+                        <ListBox x:Name="SetsList" Style="{StaticResource ListMini}" Height="100" SelectionChanged="Node_Changed"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- CENTER: used objects + preview + details -->
+        <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource BgCardBrush}" CornerRadius="8"
+                BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" Padding="0" Margin="0,0,14,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="{StaticResource CanvasBackgroundBrush}" CornerRadius="14,14,0,0" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock x:Name="PreviewHint" Text="Objekt wählen — Vorschau der Textur aus GTA"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextMutedBrush}" FontSize="13"/>
+                        <Image x:Name="PreviewImage" Stretch="Uniform" Margin="24" Visibility="Collapsed"/>
+                        <TextBlock x:Name="PreviewCaption" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                   Margin="16,0,0,12" Style="{StaticResource Mono}"/>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="360">
+                    <StackPanel Margin="16,10,16,14">
+                        <TextBlock Text="VERWENDETE OBJEKTE IN DIESEM MLO" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                        <ListBox x:Name="UsedList" Style="{StaticResource ListMini}" Height="86"
+                                 SelectionChanged="Used_Changed"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="RetexUsedBtn" Style="{StaticResource GhostBtn}" Content="Objekt retexturieren"
+                                    Background="{StaticResource BrandGradientBrush}" Foreground="White"
+                                    IsEnabled="False" Click="RetexUsed_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DetailText" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="2,8,0,0"/>
+
+                        <!-- Build scene: place buildings / objects at coordinates → ymap -->
+                        <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,14,0,0"/>
+                        <TextBlock Text="BAU-SZENE — GEBÄUDE / OBJEKTE PLATZIEREN" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Archetyp (aus dem Archiv/verwendeten Objekten wählen füllt automatisch)"
+                                   Style="{StaticResource Mono}" Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,4"/>
+                        <TextBox x:Name="ArchBox" Style="{StaticResource Input}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" x:Name="PxBox" Style="{StaticResource Input}" Text="0" Margin="0,0,4,0" ToolTip="X"/>
+                            <TextBox Grid.Column="1" x:Name="PyBox" Style="{StaticResource Input}" Text="0" Margin="0,0,4,0" ToolTip="Y"/>
+                            <TextBox Grid.Column="2" x:Name="PzBox" Style="{StaticResource Input}" Text="0" Margin="0,0,4,0" ToolTip="Z"/>
+                            <TextBox Grid.Column="3" x:Name="HeadBox" Style="{StaticResource Input}" Text="0" Margin="0,0,4,0" ToolTip="Heading°"/>
+                            <TextBox Grid.Column="4" x:Name="ScaleBox" Style="{StaticResource Input}" Text="1" ToolTip="Scale"/>
+                        </Grid>
+                        <TextBlock Text="X · Y · Z · Heading° · Scale" Style="{StaticResource Mono}"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="2,4,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Style="{StaticResource GhostBtn}" Content="+ Platzieren" Click="Place_Click"/>
+                            <Button Style="{StaticResource GhostBtn}" Content="Entfernen" Margin="8,0,0,0" Click="RemovePlace_Click"/>
+                        </StackPanel>
+                        <ListBox x:Name="PlacementsList" Style="{StaticResource ListMini}" Height="90" Margin="0,8,0,0"/>
+                        <!-- Intelligenter Assistent — über FC Tools (die hat gar keinen MLO Builder) -->
+                        <Border Background="#0E0D17" CornerRadius="8" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1" Padding="10,8" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="✦ INTELLIGENTER ASSISTENT — ÜBER FC TOOLS" FontSize="9" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}"/>
+                                <TextBlock Text="Kein manuelles Koordinaten-Tippen mehr. Wähle ein Objekt, klicke eine Vorlage — Gustavos platziert intelligent." FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                <WrapPanel>
+                                    <Button Style="{StaticResource GhostBtn}" Content="Kreis (8×)" Padding="10,6" Margin="0,0,6,6" Click="PlaceCircle_Click" ToolTip="8 Objekte im Kreis um den Mittelpunkt — ideal für Säulen, Bäume, Lampen"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="Reihe (5×)" Padding="10,6" Margin="0,0,6,6" Click="PlaceLine_Click" ToolTip="5 Objekte in Reihe entlang der Heading-Richtung — Mauer, Zaun"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="Raster 3×3" Padding="10,6" Margin="0,0,6,6" Click="PlaceGrid_Click" ToolTip="9 Objekte im 3×3 Raster — Lager, Regale, Parkplatz"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="+Norden 5m" Padding="10,6" Margin="0,0,6,6" Click="NudgeNorth_Click"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="+Osten 5m" Padding="10,6" Margin="0,0,6,6" Click="NudgeEast_Click"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="Kopieren mit +2m Z" Padding="10,6" Margin="0,0,6,6" Click="DuplicateUp_Click" ToolTip="Dupliziert das gewählte Placement 2m höher — 2. Etage / Stapel"/>
+                                </WrapPanel>
+                                <CheckBox x:Name="GroundSnapCheck" Content="Auf Boden snappen (Z automatisch korrigieren)" IsChecked="True" Margin="0,8,0,0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Style="{StaticResource GhostBtn}" Content="Spieler-Position übernehmen" Padding="10,6" Click="PickPlayerPos_Click" ToolTip="Nimmt die letzte bekannte GTA-Ped-Position (falls 3D Preview läuft) oder Desktop YMAPs/Koordinaten aus Zwischenablage (X Y Z)"/>
+                                    <Button Style="{StaticResource GhostBtn}" Content="Aus Zwischenablage (X Y Z)" Padding="10,6" Margin="8,0,0,0" Click="PickClipboard_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" x:Name="MapResName" Style="{StaticResource Input}" Text="gae_map"/>
+                            <Button Grid.Column="1" x:Name="BuildMapBtn" Style="{StaticResource GhostBtn}" Margin="8,0,0,0"
+                                    Background="{StaticResource BrandGradientBrush}" Foreground="White"
+                                    Content="Als Map-Resource bauen" Click="BuildMap_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="BuildMapStatus" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- RIGHT: object/asset archive -->
+        <Border Grid.Row="1" Grid.Column="2" Background="{StaticResource BgCardBrush}" CornerRadius="8"
+                BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" Padding="16,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="OBJEKT-/ASSET-ARCHIV" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                <TextBox DockPanel.Dock="Top" x:Name="PropSearch" Style="{StaticResource Input}" TextChanged="PropSearch_Changed"/>
+                <ComboBox DockPanel.Dock="Top" x:Name="PropKind" Margin="0,8,0,0"
+                          Background="{StaticResource BgInputBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+                          FontSize="12.5" SelectionChanged="PropKind_Changed">
+                    <ComboBoxItem Content="Alle Objekte" IsSelected="True"/>
+                    <ComboBoxItem Content="Gebäude / Strukturen"/>
+                    <ComboBoxItem Content="Props / Objekte"/>
+                    <ComboBoxItem Content="Innen / Möbel"/>
+                    <ComboBoxItem Content="Natur / Vegetation"/>
+                    <ComboBoxItem Content="Fahrzeug-Teile"/>
+                </ComboBox>
+                <TextBlock DockPanel.Dock="Top" x:Name="PropCount" Style="{StaticResource Mono}" Margin="2,6,0,0"/>
+                <Button DockPanel.Dock="Top" x:Name="BuildPropsBtn" Style="{StaticResource GhostBtn}" Margin="0,8,0,0"
+                        Content="Objekt-Archiv aufbauen" Click="BuildProps_Click"/>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock x:Name="PropPreviewCaption" Style="{StaticResource Mono}" Margin="2,8,0,4" TextWrapping="Wrap"/>
+                    <Button x:Name="RetexPropBtn" Style="{StaticResource GhostBtn}" Content="Prop retexturieren"
+                            Background="{StaticResource BrandGradientBrush}" Foreground="White"
+                            IsEnabled="False" Click="RetexProp_Click"/>
+                </StackPanel>
+
+                <ListBox x:Name="PropList" Style="{StaticResource ListMini}" Margin="0,8,0,8"
+                         SelectionChanged="Prop_Changed"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Page>

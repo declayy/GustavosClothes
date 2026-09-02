@@ -1,14 +1,12 @@
-using GustavosClothes.App.Helpers;   // PhotoshopBridge — the proven image→.ytd (DXT5/DDS) path
+using GustavosClothes.App.Helpers;   // Interne Textur-Brücke — image→.ytd (DXT5/DDS) ohne externes Photoshop
 using ImageMagick;
 
 namespace GustavosAssetEditor.Studios.Embroidery;
 
 /// <summary>
-/// Bridges an embroidery result into the existing GTA texture pipeline: writes the generated diffuse
-/// into a <c>.ytd</c> via <see cref="PhotoshopBridge.ImportTextureToYtd"/> (pow2 + mipmaps + DXT5,
-/// already battle-tested by the Photoshop edit flow). Kept SEPARATE from the generator so the
-/// generator stays dependency-free and harness-testable — this is the only embroidery file that
-/// touches CodeWalker/PhotoshopBridge.
+/// Bridges an embroidery result into the existing GTA texture pipeline: schreibt via
+/// interne Textur-Brücke (ehemals PhotoshopBridge, jetzt ProEditor-intern) pow2 + mipmaps + DXT5.
+/// Kein externes Photoshop — eigener Editor wie Photoshop.
 /// </summary>
 public static class EmbroideryBuildBridge
 {
