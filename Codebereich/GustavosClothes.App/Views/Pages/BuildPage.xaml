@@ -117,6 +117,16 @@
                                 <ComboBoxItem Content="4096 (maximale Qualität)"/>
                             </ComboBox>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="22,0,0,4">
+                            <TextBlock Text="Normal/Spec im Modell:" VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="MaxEmbeddedTexSizeCombo" Width="150" Height="30" Background="{StaticResource BgInputBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource StrokeBrush}">
+                                <ComboBoxItem Content="256 (kleinste Datei)"/>
+                                <ComboBoxItem Content="512" IsSelected="True"/>
+                                <ComboBoxItem Content="1024"/>
+                                <ComboBoxItem Content="2048 (unverändert)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock Text="Normal- und Spec-Maps stecken im .ydd-Modell und sind oft der größte Teil eines Packs. 512 entspricht dem GTA-Original und spart meist weit über die Hälfte." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="22,0,0,10"/>
                         <CheckBox x:Name="GenerateManifestCheck" Content="fxmanifest.lua / resource.cfg erzeugen" IsChecked="True" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,10" Cursor="Hand"/>
                         <CheckBox x:Name="GenerateLodsCheck" Content="LODs generieren (bessere Server-FPS, größere Dateien) — AUS = unverändert" IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Cursor="Hand"/>
                         <CheckBox x:Name="FrameworkExportCheck" Content="Framework-Config exportieren (store.lua / catalog.sql / manifest.json — illenium / qb / esx)" IsChecked="False" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,10,0,0" Cursor="Hand"/>

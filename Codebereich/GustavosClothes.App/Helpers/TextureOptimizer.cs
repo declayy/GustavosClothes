@@ -7,9 +7,17 @@ using ImageMagick;
 namespace GustavosClothes.App.Helpers;
 
 /// <summary>
-/// Optimises a .ytd texture for export: DXT5 compression + mipmaps + power-of-two dimensions,
-/// capped at a maximum size. Already-optimal textures (DXT + pow2 + within cap) are left
-/// untouched so vanilla quality is never degraded by needless re-compression.
+/// Optimises textures for export: DXT compression + mipmaps + power-of-two dimensions, capped at a
+/// maximum size. Already-optimal textures (DXT + pow2 + within cap) are left untouched so vanilla
+/// quality is never degraded by needless re-compression.
+///
+/// Two entry points, same rules:
+///   <see cref="Optimize"/>         — the textures of a standalone .ytd (the diffuse variations).
+///   <see cref="OptimizeDrawable"/> — the textures EMBEDDED in a .ydd's shader group (normal/spec
+///                                    maps). Packs routinely ship those at 2048x2048, which makes a
+///                                    single clothing model ~2 MB even though its mesh is tiny — by
+///                                    far the biggest win on a typical pack, and invisible to
+///                                    <see cref="Optimize"/> because it never opens a .ydd.
 /// </summary>
 public static class TextureOptimizer
 {
@@ -43,57 +51,8 @@ public static class TextureOptimizer
 
             foreach (var tex in texItems)
             {
-                int w = tex.Width, h = tex.Height;
-                int tw = Clamp(NextPow2(w), maxSize);
-                int th = Clamp(NextPow2(h), maxSize);
-                bool needResize = tw != w || th != h;
-
-                var fourcc = NativeTexture.FourCcOf(tex.Format);   // read format directly (no DDSIO)
-
-                // DXT1 (no alpha) at the right size is already the smallest form → keep as-is,
-                // without even decoding it.
-                if (fourcc == "DXT1" && !needResize)
-                {
-                    newTextures.Add(tex);
-                    continue;
-                }
-
-                using var img = NativeTexture.ToMagickImage(tex);   // native decode (no DDSIO)
-                if (img == null) { newTextures.Add(tex); continue; }   // unsupported format → keep original untouched
-                // Diffuse clothing textures almost never use real transparency. DXT1 is HALF the
-                // size of DXT5 with no visible quality loss when there is no alpha → use it unless
-                // the texture actually has non-opaque pixels (then DXT5 to preserve transparency).
-                bool realAlpha = HasRealAlpha(img);
-                string comp = realAlpha ? "dxt5" : "dxt1";
-
-                // Already in the ideal compression AND size → keep the original bytes untouched.
-                bool currentOptimal =
-                    !needResize &&
-                    ((comp == "dxt1" && fourcc == "DXT1") ||
-                     (comp == "dxt5" && (fourcc == "DXT5" || fourcc == "DXT4")));
-                if (currentOptimal)
-                {
-                    newTextures.Add(tex);
-                    continue;
-                }
-
-                // Force exact dimensions; a plain Resize preserves aspect ratio → non-pow2 output.
-                if (needResize)
-                    img.Resize(new MagickGeometry((uint)tw, (uint)th) { IgnoreAspectRatio = true });
-
-                // Exact integer log2 — floating-point Math.Log(pow2, 2) can land just under the
-                // integer and silently drop a mip level (same hardening as PhotoshopBridge).
-                int mips = Math.Max(1, System.Numerics.BitOperations.Log2((uint)Math.Min(tw, th)) - 1);
-
-                img.Format = MagickFormat.Dds;
-                img.Settings.SetDefine(MagickFormat.Dds, "compression", comp);
-                img.Settings.SetDefine(MagickFormat.Dds, "cluster-fit", "true");
-                img.Settings.SetDefine(MagickFormat.Dds, "mipmaps", mips.ToString());
-                var newDds = img.ToByteArray();
-
-                var ntex = DDSIO.GetTexture(newDds);
-                ntex.Name     = tex.Name;
-                ntex.NameHash = tex.NameHash;
+                var ntex = Reencode(tex, maxSize);
+                if (ntex == null) { newTextures.Add(tex); continue; }   // already optimal / undecodable
                 newTextures.Add(ntex);
                 changed = true;
             }
@@ -112,6 +71,127 @@ public static class TextureOptimizer
         {
             return ytdPath; // never block a build on an optimisation failure
         }
+    }
+
+    /// <summary>
+    /// Shrinks the textures EMBEDDED in a .ydd's shader group (the normal + specular maps that ship
+    /// inside the model rather than in a .ytd). Same rules as <see cref="Optimize"/>, but with its own
+    /// cap: normal/spec maps carry far less visible detail than the diffuse, so they can be capped
+    /// much harder (512 is the vanilla-GTA norm) for a large win on pack size.
+    /// </summary>
+    /// <returns>Path to the optimised .ydd (a new file in <paramref name="outDir"/>), or the original
+    /// path if nothing needed re-encoding / the model could not be processed.</returns>
+    public static string OptimizeDrawable(string yddPath, int maxSize, string outDir)
+    {
+        try
+        {
+            // Same content-addressed cache contract as Optimize: a pure src→cached-path function, so
+            // the builder can warm it in parallel and then get instant hits in the sequential copy.
+            var src = new FileInfo(yddPath);
+            var key = $"emb1|{yddPath.ToLowerInvariant()}|{src.LastWriteTimeUtc.Ticks}|{maxSize}";
+            var tag = Convert.ToHexString(
+                System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(key)), 0, 4)
+                .ToLowerInvariant();
+            var cachedPath = Path.Combine(outDir, $"{tag}_{Path.GetFileName(yddPath)}");
+            if (File.Exists(cachedPath)) return cachedPath;
+
+            var ydd = new YddFile();
+            ydd.Load(File.ReadAllBytes(yddPath));
+            if (ydd.Drawables == null || ydd.Drawables.Length == 0) return yddPath;
+
+            bool changed = false;
+            foreach (var d in ydd.Drawables)
+            {
+                var items = d?.ShaderGroup?.TextureDictionary?.Textures?.data_items;
+                if (items == null) continue;
+
+                foreach (var tex in items)
+                {
+                    var ntex = Reencode(tex, maxSize);
+                    if (ntex == null) continue;   // already optimal / undecodable → leave it alone
+
+                    // Mutate IN PLACE instead of swapping the object in. The shader parameters hold
+                    // direct references to this Texture (bumpsampler/specsampler); replacing it in the
+                    // dictionary would leave those params pointing at the old, now-orphaned texture.
+                    tex.Width  = ntex.Width;
+                    tex.Height = ntex.Height;
+                    tex.Depth  = ntex.Depth;
+                    tex.Levels = ntex.Levels;
+                    tex.Format = ntex.Format;
+                    tex.Stride = ntex.Stride;
+                    tex.Data   = ntex.Data;
+                    changed = true;
+                }
+            }
+
+            if (!changed) return yddPath;
+
+            Directory.CreateDirectory(outDir);
+            File.WriteAllBytes(cachedPath, ydd.Save());
+            return cachedPath;
+        }
+        catch
+        {
+            return yddPath; // never block a build on an optimisation failure
+        }
+    }
+
+    /// <summary>
+    /// The one place the optimisation rules live, shared by the .ytd and the .ydd path: power-of-two,
+    /// capped at <paramref name="maxSize"/>, DXT1 when there is no real alpha (half the size of DXT5
+    /// at identical RGB quality — DXT5 only adds an alpha block), DXT5 when there is, full mip chain.
+    /// </summary>
+    /// <returns>The re-encoded texture, or <c>null</c> when the original is already optimal or cannot
+    /// be decoded — in both cases the caller must keep the original bytes untouched.</returns>
+    private static Texture? Reencode(Texture tex, int maxSize)
+    {
+        int w = tex.Width, h = tex.Height;
+        int tw = Clamp(NextPow2(w), maxSize);
+        int th = Clamp(NextPow2(h), maxSize);
+        bool needResize = tw != w || th != h;
+
+        var fourcc = NativeTexture.FourCcOf(tex.Format);   // read format directly (no DDSIO)
+
+        // DXT1 (no alpha) at the right size is already the smallest form → keep as-is,
+        // without even decoding it.
+        if (fourcc == "DXT1" && !needResize) return null;
+
+        using var img = NativeTexture.ToMagickImage(tex);   // native decode (no DDSIO)
+        if (img == null) return null;                       // unsupported format → keep original untouched
+
+        // Diffuse clothing textures almost never use real transparency. DXT1 is HALF the size of DXT5
+        // with no visible quality loss when there is no alpha → use it unless the texture actually has
+        // non-opaque pixels (then DXT5 to preserve transparency). This also keeps DXT5nm-style normal
+        // maps (X stored in alpha) on DXT5, because their alpha is not constant.
+        bool realAlpha = HasRealAlpha(img);
+        string comp = realAlpha ? "dxt5" : "dxt1";
+
+        // Already in the ideal compression AND size → keep the original bytes untouched.
+        bool currentOptimal =
+            !needResize &&
+            ((comp == "dxt1" && fourcc == "DXT1") ||
+             (comp == "dxt5" && (fourcc == "DXT5" || fourcc == "DXT4")));
+        if (currentOptimal) return null;
+
+        // Force exact dimensions; a plain Resize preserves aspect ratio → non-pow2 output.
+        if (needResize)
+            img.Resize(new MagickGeometry((uint)tw, (uint)th) { IgnoreAspectRatio = true });
+
+        // Exact integer log2 — floating-point Math.Log(pow2, 2) can land just under the
+        // integer and silently drop a mip level (same hardening as PhotoshopBridge).
+        int mips = Math.Max(1, System.Numerics.BitOperations.Log2((uint)Math.Min(tw, th)) - 1);
+
+        img.Format = MagickFormat.Dds;
+        img.Settings.SetDefine(MagickFormat.Dds, "compression", comp);
+        img.Settings.SetDefine(MagickFormat.Dds, "cluster-fit", "true");
+        img.Settings.SetDefine(MagickFormat.Dds, "mipmaps", mips.ToString());
+
+        var ntex = DDSIO.GetTexture(img.ToByteArray());
+        if (ntex == null) return null;
+
+        ntex.Name     = tex.Name;
+        ntex.NameHash = tex.NameHash;
+        return ntex;
     }
 
     // True only if the image has an alpha channel AND some pixels are actually non-opaque.

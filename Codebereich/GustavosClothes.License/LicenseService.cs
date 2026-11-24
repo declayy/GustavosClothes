@@ -54,7 +54,10 @@ public class LicenseService
     /// </summary>
     public async Task<(bool Success, string Message)> DeactivateAsync(string licenseKey)
     {
-        var hwid = HwidProvider.GetHwid();
+        // Single source of truth for the HWID: prefer the SAME native derivation the server bound
+        // during validation (gc_auth.dll). The managed WMI fallback mirrors it byte-for-byte, so a
+        // native-core hiccup still produces the identical value — never a mismatched slot release.
+        var hwid = NativeLicense.GetHwid() ?? HwidProvider.GetHwid();
         try
         {
             var response = await _http.PostAsJsonAsync($"{_apiBase}/api/license/deactivate", new

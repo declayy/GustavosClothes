@@ -127,7 +127,7 @@ public static class ArchiveService
     // infrequent, must-not-lose operations (bulk import, add/remove/edit, Commit).
     private static void Save()
     {
-        _existenceCache = null;   // archive files changed → next GetDrawables() rescans
+        lock (_existenceLock) _existenceCache = null;   // archive files changed → next GetDrawables() rescans
         try
         {
             Directory.CreateDirectory(Root);
@@ -786,6 +786,7 @@ public static class ArchiveService
     // Invalidated in Save() — the only code path that adds/removes archive files.
     // Eliminates the repeated full-directory sweep that caused 100–200 ms lag on every tab switch.
     private static Dictionary<int, HashSet<string>>? _existenceCache;
+    private static readonly object _existenceLock = new();   // guards lazy build + Save() invalidation
 
     private static int ExistenceKey(bool? customOnly) => customOnly switch { true => 1, false => 0, _ => -1 };
 
@@ -794,28 +795,33 @@ public static class ArchiveService
     // thousands of standard files.
     private static HashSet<string> BuildExistenceSet(bool? customOnly = null)
     {
-        _existenceCache ??= new Dictionary<int, HashSet<string>>();
-        if (_existenceCache.TryGetValue(ExistenceKey(customOnly), out var cached)) return cached;
+        // UI-thread reads and background-import writes can hit this concurrently — the dictionary and
+        // its lazy fill must be under one lock (a plain Dictionary is not safe for concurrent access).
+        lock (_existenceLock)
+        {
+            _existenceCache ??= new Dictionary<int, HashSet<string>>();
+            if (_existenceCache.TryGetValue(ExistenceKey(customOnly), out var cached)) return cached;
 
-        var roots = customOnly switch
-        {
-            true  => new[] { CustomDir, ItemsDir },              // user items only
-            false => new[] { StandardDir },                      // standard only
-            _     => new[] { StandardDir, CustomDir, ItemsDir },
-        };
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var root in roots)
-        {
-            try
+            var roots = customOnly switch
             {
-                if (Directory.Exists(root))
-                    foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
-                        set.Add(f);
+                true  => new[] { CustomDir, ItemsDir },              // user items only
+                false => new[] { StandardDir },                      // standard only
+                _     => new[] { StandardDir, CustomDir, ItemsDir },
+            };
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var root in roots)
+            {
+                try
+                {
+                    if (Directory.Exists(root))
+                        foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                            set.Add(f);
+                }
+                catch { }
             }
-            catch { }
+            _existenceCache[ExistenceKey(customOnly)] = set;
+            return set;
         }
-        _existenceCache[ExistenceKey(customOnly)] = set;
-        return set;
     }
 
     /// <summary>Resolve a SINGLE archived drawable by its .ydd path (any sex), or null if the manifest

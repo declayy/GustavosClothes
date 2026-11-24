@@ -17,22 +17,38 @@ public static class GameCacheService
 
     /// <summary>
     /// Initializes the cache. Multiple callers all await the same init task.
+    /// Task selection happens UNDER the lock so two concurrent callers can never create two full
+    /// RPF scans (the previous check-then-set was not atomic and wasted a full scan).
     /// </summary>
-    public static Task InitializeAsync(IProgress<string>? progress = null)
+    public static async Task InitializeAsync(IProgress<string>? progress = null)
     {
-        if (IsReady) return Task.CompletedTask;
+        if (IsReady) return;
 
         // No GTA folder yet → don't start AND don't cache a task. (Previously RunInitAsync set
         // _initTask=null for this case, but InitializeAsync immediately overwrote it with the
         // completed task, so a later call — after the user finally set the folder — returned that
         // stale empty task and never actually initialised until an app restart.)
-        if (string.IsNullOrEmpty(AppState.Settings.GtaVFolder)) return Task.CompletedTask;
+        if (string.IsNullOrEmpty(AppState.Settings.GtaVFolder)) return;
 
-        // If already running, return the same task
-        if (_initTask != null) return _initTask;
-
-        _initTask = RunInitAsync(progress);
-        return _initTask;
+        Task? taskToAwait = null;
+        await _lock.WaitAsync();
+        try
+        {
+            if (IsReady) return;
+            // If already running, return the same task
+            taskToAwait = Volatile.Read(ref _initTask);
+            if (taskToAwait == null)
+            {
+                taskToAwait = RunInitAsync(progress);
+                Volatile.Write(ref _initTask, taskToAwait);
+            }
+        }
+        finally
+        {
+            _lock.Release();
+        }
+        if (taskToAwait != null)
+            await taskToAwait;
     }
 
     private static void Log(string m) { /* diagnostics disabled for release */ }
@@ -53,6 +69,14 @@ public static class GameCacheService
         try
         {
             if (IsReady) return;
+            // The GTA folder may have changed (Settings → Reset) while this task was waiting for the
+            // lock. Scanning the OLD folder into a "ready" cache would then shadow the new path.
+            var currentFolder = AppState.Settings.GtaVFolder;
+            if (!string.Equals(currentFolder, gtaFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                _initTask = null;   // a fresh InitializeAsync will target the new folder
+                return;
+            }
             Log("=== Cache init START ===");
 
             await Task.Run(() =>

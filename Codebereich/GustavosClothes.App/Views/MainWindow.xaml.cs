@@ -61,6 +61,10 @@ public partial class MainWindow : Window
 
         Helpers.ToastService.Host = ToastHost;   // enable in-app toast notifications
 
+        // Warn if the settings file was corrupt and had to be reset (a backup was preserved).
+        if (Settings.AppSettings.LastLoadError != null)
+            Helpers.ToastService.Warning("Einstellungen: " + Settings.AppSettings.LastLoadError);
+
         // Restore the last window size (clamped to the current screen, so it never opens off-screen).
         var s = AppState.Settings;
         if (s.WindowWidth  >= MinWidth  && s.WindowWidth  <= SystemParameters.VirtualScreenWidth)  Width  = s.WindowWidth;
@@ -524,6 +528,24 @@ public partial class MainWindow : Window
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "GustavosClothes", "autosave.gcproj");
 
+    /// <summary>
+    /// Emergency-safety net for crash paths: persist a dirty project to the autosave slot WITHOUT
+    /// touching the real file (a failure mid-write must not corrupt the user's actual save). Called
+    /// by <c>App</c> before showing an unhandled-exception dialog.
+    /// </summary>
+    public static void EmergencySave()
+    {
+        try
+        {
+            var p = AppState.CurrentProject;
+            if (p == null || !p.IsDirty) return;
+            var json = Newtonsoft.Json.JsonConvert.SerializeObject(p, Newtonsoft.Json.Formatting.Indented);
+            Directory.CreateDirectory(Path.GetDirectoryName(AutosavePath)!);
+            File.WriteAllText(AutosavePath, json);
+        }
+        catch { }
+    }
+
     private void AutoSaveTick()
     {
         try
@@ -559,11 +581,13 @@ public partial class MainWindow : Window
                 AppState.CurrentProject = Core.Models.ClothProject.Load(AutosavePath);
                 AppState.CurrentProject.FilePath = null;   // still unsaved — user picks a real path
                 AppState.CurrentProject.IsDirty = true;
-            }
-            try { File.Delete(AutosavePath); }
-            catch (Exception ex)
-            {
-                Helpers.ToastService.Error("Automatische Sicherung konnte nicht entfernt werden: " + ex.Message);
+                // Only delete the recovery copy AFTER a successful load. Answering "No" (or a broken
+                // recovery file) must NOT destroy the only backup of an unsaved project.
+                try { File.Delete(AutosavePath); }
+                catch (Exception ex)
+                {
+                    Helpers.ToastService.Error("Automatische Sicherung konnte nicht entfernt werden: " + ex.Message);
+                }
             }
         }
         catch (Exception ex)
@@ -660,66 +684,10 @@ public partial class MainWindow : Window
 
         // All pages are cached (incl. the 3D preview, which now re-shows its singleton render
         // form on re-navigation) — recreating heavy pages was the cause of slow tab switching.
-        bool cacheable = true;
-
-        if (!cacheable || !_pageCache.TryGetValue(tag, out var page))
+        if (!_pageCache.TryGetValue(tag, out var page))
         {
-            page = tag switch
-            {
-                "categories" => new Pages.CategoryHubPage(),
-                "archive"          => new Pages.ArchivePage("files"),   // single archive page; category via in-page dropdown
-                "archive_clothing" => new Pages.ArchivePage("clothing"),
-                "archive_vehicle"  => new Pages.ArchivePage("vehicle"),
-                "archive_aircraft" => new Pages.ArchivePage("aircraft"),
-                "archive_boat"     => new Pages.ArchivePage("boat"),
-                "archive_weapon"   => new Pages.ArchivePage("weapon"),
-                "archive_mlo"      => new Pages.ArchivePage("mlo"),
-                "archive_files"    => new Pages.ArchivePage("files"),
-                "archive_tattoos"  => new Pages.ArchivePage("tattoos"),
-                // Studio-first flow (new UI): the category lands on the 3D + image-archive studio;
-                // the texture editor is reached from a card's context menu / button (its edit_* route).
-                "cat_vehicles" => new Pages.AssetStudioPage(Helpers.AssetCategory.Vehicle, "edit_vehicles", "IcCar",
-                    "FAHRZEUG-STUDIO", "Fahrzeug wählen · in 3D ansehen · Rechtsklick: bearbeiten", "FAHRZEUGE"),
-                "cat_air" => new Pages.AssetStudioPage(Helpers.AssetCategory.Aircraft, "edit_air", "IcPlane",
-                    "FLUGZEUG-STUDIO", "Flugzeug wählen · in 3D ansehen · Rechtsklick: bearbeiten", "FLUGZEUGE"),
-                "cat_boats" => new Pages.AssetStudioPage(Helpers.AssetCategory.Boat, "edit_boats", "IcBoat",
-                    "BOOT-STUDIO", "Boot wählen · in 3D ansehen · Rechtsklick: bearbeiten", "BOOTE"),
-                "cat_weapons" => new Pages.AssetStudioPage(Helpers.AssetCategory.Weapon, "edit_weapons", "IcWeapon",
-                    "WAFFEN-STUDIO", "Waffe wählen · in 3D ansehen · Rechtsklick: bearbeiten", "WAFFEN"),
-
-                "edit_vehicles" => new Pages.SkinEditorPage(Helpers.AssetCategory.Vehicle,
-                    GustavosAssetEditor.Studios.ResourceKit.ResourceKind.Vehicle, "IcCar",
-                    "FAHRZEUG-LIVERY-EDITOR", "Fahrzeug aus GTA · Textur laden · malen · Livery-Resource",
-                    "1 · FAHRZEUG (GTA-ARCHIV)", "gae_vehiclelivery"),
-                "edit_air" => new Pages.SkinEditorPage(Helpers.AssetCategory.Aircraft,
-                    GustavosAssetEditor.Studios.ResourceKit.ResourceKind.Vehicle, "IcPlane",
-                    "FLUGZEUG-LIVERY-EDITOR", "Flugzeug aus GTA · Textur laden · malen · Livery-Resource",
-                    "1 · FLUGZEUG (GTA-ARCHIV)", "gae_aircraftlivery"),
-                "edit_boats" => new Pages.SkinEditorPage(Helpers.AssetCategory.Boat,
-                    GustavosAssetEditor.Studios.ResourceKit.ResourceKind.Vehicle, "IcBoat",
-                    "BOOT-CAMO-EDITOR", "Boot aus GTA · Textur laden · malen · Camo-Resource",
-                    "1 · BOOT (GTA-ARCHIV)", "gae_boatcamo"),
-                "edit_weapons" => new Pages.SkinEditorPage(Helpers.AssetCategory.Weapon,
-                    GustavosAssetEditor.Studios.ResourceKit.ResourceKind.Weapon, "IcWeapon",
-                    "WAFFENSKIN-EDITOR", "Waffe aus GTA · Textur laden · malen · Skin-Resource",
-                    "1 · WAFFE (GTA-ARCHIV)", "gae_weaponskin"),
-                "cat_mlo" => new Pages.MloStudioPage(),
-                "mlo_retex" => new Pages.SkinEditorPage(Helpers.AssetCategory.Mlo,
-                    GustavosAssetEditor.Studios.ResourceKit.ResourceKind.Generic, "IcMlo",
-                    "MLO / PROP-RETEXTURE", "Objekt aus GTA · Textur laden · malen · Retexture-Resource",
-                    "1 · OBJEKT (GTA-ARCHIV)", "gae_mlo_retex"),
-                "dashboard" => new Pages.DashboardPage(),
-                "clothing_workbench" => new Pages.ClothingWorkbenchPage(),
-                "drawables" => new Pages.DrawablesPage(),
-                "preview"   => new Pages.PreviewPage(),
-                "embroidery"=> new Pages.EmbroideryPage(),
-                "tattoo"    => new Pages.TattooPage(),
-                "texeditor" => new Pages.TextureEditorPage(),
-                "build"     => new Pages.BuildPage(),
-                "settings"  => new Pages.SettingsPage(),
-                _ => null
-            };
-            if (page != null && cacheable) _pageCache[tag] = page;
+            page = Services.Navigation.PageFactory.Create(tag);
+            if (page != null) _pageCache[tag] = page;
         }
 
         if (page != null)

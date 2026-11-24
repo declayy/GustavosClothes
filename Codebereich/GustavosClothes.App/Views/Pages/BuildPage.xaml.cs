@@ -208,6 +208,7 @@ public partial class BuildPage : Page, IRefreshablePage
         GenerateLodsCheck.IsChecked = s.GenerateLods;
         AskBuildNamesCheck.IsChecked = s.AskBuildNames;
         MaxTexSizeCombo.SelectedIndex = s.MaxTextureSize switch { 1024 => 0, 4096 => 2, _ => 1 };
+        MaxEmbeddedTexSizeCombo.SelectedIndex = s.MaxEmbeddedTextureSize switch { 256 => 0, 1024 => 2, 2048 => 3, _ => 1 };
         OutputPathBox.Text = s.LastOutputDirectory ?? string.Empty;
 
         PlatformFiveM.IsChecked = s.DefaultPlatform == "FiveM";
@@ -396,6 +397,8 @@ public partial class BuildPage : Page, IRefreshablePage
 
         var optimize = OptimizeTexturesCheck.IsChecked == true;
         var maxTexSize = MaxTexSizeCombo.SelectedIndex switch { 0 => 1024, 2 => 4096, _ => 2048 };
+        // Cap for the normal/spec maps embedded in the .ydd models (2048 = leave them alone).
+        var maxEmbTexSize = MaxEmbeddedTexSizeCombo.SelectedIndex switch { 0 => 256, 2 => 1024, 3 => 2048, _ => 512 };
         var optDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "GustavosClothes", "optimized");
@@ -415,6 +418,11 @@ public partial class BuildPage : Page, IRefreshablePage
             TextureProcessor = optimize
                 ? (src => GustavosClothes.App.Helpers.TextureOptimizer.Optimize(src, maxTexSize, optDir))
                 : null,
+            // The normal/spec maps embedded in the .ydd models — usually the biggest part of a pack, and
+            // invisible to TextureProcessor because that one only opens .ytd files.
+            DrawableProcessor = optimize
+                ? (src => GustavosClothes.App.Helpers.TextureOptimizer.OptimizeDrawable(src, maxEmbTexSize, optDir))
+                : null,
             // Drop a browsable PNG of every built texture into %AppData%\GustavosClothes\BuildedTxtrs.
             // Fire-and-forget on a background thread so the (heavy) DDS→PNG decode never slows the build;
             // the output .ytd is already persisted, so it's safe to read after the copy returns.
@@ -431,6 +439,7 @@ public partial class BuildPage : Page, IRefreshablePage
         AppState.Settings.AutoSplit = options.AutoSplit;
         AppState.Settings.OptimizeTextures = options.OptimizeTextures;
         AppState.Settings.MaxTextureSize = maxTexSize;
+        AppState.Settings.MaxEmbeddedTextureSize = maxEmbTexSize;
         AppState.Settings.GenerateManifest = options.GenerateManifest;
         AppState.Settings.GenerateLods = options.GenerateLods;
         AppState.Settings.AskBuildNames = AskBuildNamesCheck.IsChecked == true;

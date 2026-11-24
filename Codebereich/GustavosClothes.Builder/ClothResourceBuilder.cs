@@ -133,6 +133,56 @@ public class ClothResourceBuilder
                 }
             }
 
+            // PERF: same parallel pre-pass for the textures EMBEDDED in the models (the normal/spec maps
+            // inside each drawable's shader group). Packs routinely ship those at 2048x2048, which makes a
+            // single clothing model ~2 MB even though its mesh is tiny — on a typical pack this is the
+            // single biggest size win, and TextureProcessor cannot see it because it only opens .ytd files.
+            // ResolveModelSource is pure + content-addressed (LODs first, then the shrink), so running it
+            // here only fills the caches; the copy loop then gets instant hits.
+            if (_options.OptimizeTextures && _options.DrawableProcessor != null)
+            {
+                var modelSources = maleOk.Concat(femaleOk)
+                    .SelectMany(d => new[] { (path: d.FilePath, lods: true),
+                                             (path: d.FirstPersonModelPath, lods: false) })
+                    .Where(x => !string.IsNullOrEmpty(x.path) && File.Exists(x.path))
+                    .DistinctBy(x => x.path!.ToLowerInvariant())
+                    .ToList();
+
+                if (modelSources.Count > 0)
+                {
+                    Log($"Pre-shrinking embedded model textures in {modelSources.Count} model(s) on up to {Environment.ProcessorCount} core(s)…");
+                    int embDone = 0, embHit = 0;
+                    long saved = 0;
+                    await Task.Run(() => Parallel.ForEach(
+                        modelSources,
+                        new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+                        m =>
+                        {
+                            // Swallow failures: the copy loop re-runs the chain and falls back to the
+                            // original model, so a failed pre-warm never blocks the build.
+                            try
+                            {
+                                var outPath = ResolveModelSource(m.path, m.lods);
+                                if (!string.Equals(outPath, m.path, StringComparison.OrdinalIgnoreCase)
+                                    && File.Exists(outPath))
+                                {
+                                    Interlocked.Increment(ref embHit);
+                                    Interlocked.Add(ref saved,
+                                        new FileInfo(m.path!).Length - new FileInfo(outPath).Length);
+                                }
+                            }
+                            catch { }
+                            int n = Interlocked.Increment(ref embDone);
+                            if (n % 10 == 0 || n == modelSources.Count)
+                                progress?.Report($"Modell-Texturen verkleinert: {n}/{modelSources.Count}");
+                        }));
+                    if (saved > 0)
+                        Log($"Eingebettete Texturen: {embHit}/{modelSources.Count} Modell(e) verkleinert — {saved / 1024.0 / 1024.0:F1} MB gespart.");
+                    else
+                        Log($"Eingebettete Texturen: nichts zu verkleinern ({modelSources.Count} Modell(e) bereits optimal).");
+                }
+            }
+
             var maleSplits = _options.AutoSplit
                 ? AddonSplitter.Split(maleOk, _options.MaxDrawablesPerAddon)
                 : new List<List<ClothDrawable>> { maleOk };
@@ -348,6 +398,28 @@ Tipp: Oberteile die Haut/Arme zeigen brauchen in GustavosClothes das Haekchen
 
     // ── File copy with GTA V naming ──────────────────────────────────────────
 
+    /// <summary>
+    /// The model a drawable actually ships: original → (+ generated LODs) → (+ shrunk embedded textures).
+    /// Both stages are pure, content-addressed src→path functions that return their INPUT path when there
+    /// was nothing to do or something failed, so this always yields a usable model — and calling it from
+    /// the parallel pre-passes merely warms the caches the sequential copy then hits.
+    /// </summary>
+    /// <param name="allowLods">False for first-person models, which never got LOD generation.</param>
+    private string ResolveModelSource(string? filePath, bool allowLods)
+    {
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return filePath ?? string.Empty;
+
+        var path = filePath;
+        if (allowLods && _options.GenerateLods)
+            path = LodGenerator.ProcessToCache(path, _lodCacheDir);
+
+        if (_options.OptimizeTextures && _options.DrawableProcessor is { } shrink)
+        {
+            try { path = shrink(path); } catch { /* keep the previous stage's path */ }
+        }
+        return path;
+    }
+
     private async Task CopyDrawablesAsync(
         List<ClothDrawable> drawables,
         string streamDir,
@@ -390,12 +462,10 @@ Tipp: Oberteile die Haut/Arme zeigen brauchen in GustavosClothes das Haekchen
             Directory.CreateDirectory(partDir);
             var yddDest  = Path.Combine(partDir, baseName + ".ydd");
 
-            // Write the model. With LODs on, copy the pre-generated LOD'd .ydd from the cache (filled by
-            // the parallel pre-pass above); ProcessToCache returns the ORIGINAL path when a model had no
-            // LODs to add or generation failed, so this always copies a valid model.
-            var modelSrc = _options.GenerateLods && !string.IsNullOrEmpty(drawable.FilePath) && File.Exists(drawable.FilePath)
-                ? LodGenerator.ProcessToCache(drawable.FilePath, _lodCacheDir)
-                : drawable.FilePath;
+            // Write the model. ResolveModelSource returns the processed .ydd from the caches filled by the
+            // parallel pre-passes above (LODs added, embedded normal/spec maps shrunk). Every stage falls
+            // back to its input path when it had nothing to do or failed, so this always copies a valid model.
+            var modelSrc = ResolveModelSource(drawable.FilePath, allowLods: true);
             bool wrote = await CopyFileAsync(modelSrc, yddDest);
 
             if (wrote)
@@ -414,7 +484,9 @@ Tipp: Oberteile die Haut/Arme zeigen brauchen in GustavosClothes das Haekchen
             if (drawable.FirstPersonModelPath != null)
             {
                 var fpDest = Path.Combine(partDir, baseName + "_1.ydd");
-                if (await CopyFileAsync(drawable.FirstPersonModelPath, fpDest))
+                // Same embedded-texture shrink as the main model (but no LOD generation, as before).
+                var fpSrc  = ResolveModelSource(drawable.FirstPersonModelPath, allowLods: false);
+                if (await CopyFileAsync(fpSrc, fpDest))
                 {
                     outputFiles.Add(fpDest);
                     // Register the BASE asset (caret → slash) for the FirstPersonAlternateData meta.

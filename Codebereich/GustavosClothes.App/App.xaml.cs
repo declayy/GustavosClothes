@@ -51,9 +51,12 @@ public partial class App : Application
             return;
         }
 
-        // For everything else show a friendly message and continue
+        // For everything else: rescue a dirty project first, then show a friendly message.
+        Views.MainWindow.EmergencySave();
         MessageBox.Show(
-            $"Ein unerwarteter Fehler ist aufgetreten:\n{e.Exception.Message}\n\nDetails findest du im Log (Einstellungen → Logs).",
+            $"Ein unerwarteter Fehler ist aufgetreten:\n{e.Exception.Message}\n\n" +
+            "Dein Projekt wurde in den Auto-Save gesichert (falls Änderungen offen waren).\n" +
+            "Details findest du im Log (Einstellungen → Logs).",
             "GustavosClothes — Fehler",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
@@ -65,7 +68,10 @@ public partial class App : Application
         // Silently swallow CodeWalker internal crashes
         if (!IsCodeWalkerInternal(e.Exception))
         {
-            MessageBox.Show($"Ein Fehler ist aufgetreten:\n{e.Exception.Message}\n\nDetails findest du im Log (Einstellungen → Logs).",
+            Views.MainWindow.EmergencySave();
+            MessageBox.Show($"Ein Fehler ist aufgetreten:\n{e.Exception.Message}\n\n" +
+                "Dein Projekt wurde in den Auto-Save gesichert (falls Änderungen offen waren).\n" +
+                "Details findest du im Log (Einstellungen → Logs).",
                 "GustavosClothes — Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -74,6 +80,8 @@ public partial class App : Application
     {
         if (e.ExceptionObject is Exception ex && IsCodeWalkerInternal(ex))
             return;
+        // Non-recoverable: persist any dirty project to the autosave slot before the process dies.
+        Views.MainWindow.EmergencySave();
     }
 
     private static bool IsCodeWalkerInternal(Exception ex)
@@ -87,23 +95,45 @@ public partial class App : Application
             || ex is ArgumentOutOfRangeException && stack.Contains("CodeWalker");
     }
 
+    private static readonly object LogGate = new();
     private static void LogCrash(Exception ex)
+    {
+        // Serialize crash log writes: several threads can hit an unhandled exception at once
+        // (e.g. a worker thread + the WPF dispatcher), and concurrent AppendAllText can lose lines.
+        lock (LogGate)
+        {
+            try
+            {
+                var dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "GustavosClothes", "logs");
+                System.IO.Directory.CreateDirectory(dir);
+                var path = System.IO.Path.Combine(dir, $"crash_{DateTime.Now:yyyy-MM-dd}.log");
+                BoundFileSize(path, maxBytes: 8 * 1024 * 1024);
+                var sb = new System.Text.StringBuilder();
+                // Walk the inner-exception chain — CodeWalker/IO errors are usually wrapped, and the real
+                // cause sits in the innermost one. Without this the log only showed the outer wrapper.
+                Exception? cur = ex;
+                for (int depth = 0; cur != null && depth < 6; depth++, cur = cur.InnerException)
+                    sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] {(depth == 0 ? "" : "  ↳ inner: ")}{cur.GetType().Name}: {cur.Message}\n{cur.StackTrace}");
+                sb.AppendLine();
+                System.IO.File.AppendAllText(path, sb.ToString());
+            }
+            catch { }
+        }
+    }
+
+    // Keep a single day's crash log bounded (else an error loop can fill the disk over hours).
+    // At the cap the current file is rotated to "<date>.old" once — old ones beyond that are dropped.
+    private static void BoundFileSize(string path, long maxBytes)
     {
         try
         {
-            var dir = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "GustavosClothes", "logs");
-            System.IO.Directory.CreateDirectory(dir);
-            var path = System.IO.Path.Combine(dir, $"crash_{DateTime.Now:yyyy-MM-dd}.log");
-            var sb = new System.Text.StringBuilder();
-            // Walk the inner-exception chain — CodeWalker/IO errors are usually wrapped, and the real
-            // cause sits in the innermost one. Without this the log only showed the outer wrapper.
-            Exception? cur = ex;
-            for (int depth = 0; cur != null && depth < 6; depth++, cur = cur.InnerException)
-                sb.AppendLine($"[{DateTime.Now:HH:mm:ss}] {(depth == 0 ? "" : "  ↳ inner: ")}{cur.GetType().Name}: {cur.Message}\n{cur.StackTrace}");
-            sb.AppendLine();
-            System.IO.File.AppendAllText(path, sb.ToString());
+            var fi = new System.IO.FileInfo(path);
+            if (!fi.Exists || fi.Length < maxBytes) return;
+            var old = path + ".old";
+            if (System.IO.File.Exists(old)) System.IO.File.Delete(old);
+            System.IO.File.Move(path, old);
         }
         catch { }
     }

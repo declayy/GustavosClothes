@@ -168,7 +168,7 @@
                         <TextBlock HorizontalAlignment="Center" FontSize="12"
                                    Foreground="{StaticResource TextMutedBrush}">
                             <Run Text="Noch keine Lizenz? "/>
-                            <Hyperlink x:Name="BuyLink" NavigateUri="https://discord.gg/DwJjpTYjBZ"
+                            <Hyperlink x:Name="BuyLink"
                                        RequestNavigate="BuyLink_RequestNavigate"
                                        Foreground="{StaticResource BrandAccentBrush}">
                                 Hier holen

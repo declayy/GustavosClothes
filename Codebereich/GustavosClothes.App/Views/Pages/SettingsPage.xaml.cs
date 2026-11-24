@@ -96,7 +96,7 @@ public partial class SettingsPage : Page
         var key = AppState.Settings.LicenseKey;
         if (!string.IsNullOrEmpty(key))
         {
-            var svc = new LicenseService("https://broken-shape-80af.declay.workers.dev", "GustavosClothes");
+            var svc = new LicenseService(Settings.AppConfig.LicenseApiBase, Settings.AppConfig.Product);
             var (success, message) = await svc.DeactivateAsync(key);
 
             if (!success)
@@ -114,7 +114,7 @@ public partial class SettingsPage : Page
         AppState.Settings.LicenseToken = null;   // also drop the signed offline token
         AppState.SaveSettings();
         Application.Current.Shutdown();
-        DeactivateButton.IsEnabled = true;
+        // Note: no code after Shutdown here — these lines were previously unreachable.
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)

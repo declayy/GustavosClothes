@@ -38,6 +38,15 @@ public class BuildOptions
     public Func<string, string>? TextureProcessor { get; set; }
 
     /// <summary>
+    /// Optional drawable processor (set by the app layer). Given a source .ydd path it returns a path
+    /// to a .ydd whose EMBEDDED textures (normal/spec inside the shader group) have been shrunk, or the
+    /// same path when nothing changed. Separate from <see cref="TextureProcessor"/> because those
+    /// textures live in the model, not in a .ytd — and they are usually the single largest part of a
+    /// clothing pack. Keeps heavy image deps out of the Builder project.
+    /// </summary>
+    public Func<string, string>? DrawableProcessor { get; set; }
+
+    /// <summary>
     /// Optional: export a PNG preview of each built texture (the app layer provides the .ytd→PNG
     /// decoder). Called with (builtYtdPath, pngBaseName). Used to drop PNGs into BuildedTxtrs.
     /// </summary>

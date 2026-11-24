@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
+using GustavosClothes.App.Settings;
 using Newtonsoft.Json;
 
 namespace GustavosClothes.App.Updater;
@@ -35,21 +36,18 @@ public static class UpdateChecker
     private static string Token    => ReleaseToken.Value;
     private static bool   HasToken => !string.IsNullOrWhiteSpace(Token) && Token != ReleaseToken.Placeholder;
 
-    // ─────────────────────────────────────────────────────────────────────────────────────────────
-    // CONFIGURE ME (one-time) to switch updates on. See the step-by-step in the chat / README.
-    //   Owner = your GitHub username or org that hosts the releases repo.
-    //   Repo  = the public repo you publish GitHub Releases in (just metadata + the .exe asset).
-    // Leave Owner as the placeholder to keep updates OFF (no network call on launch).
-    // Built from parts so the repo isn't an obvious plaintext string in the binary (the obfuscator
-    // also encrypts string constants on release builds, so this URL is not visible in the shipped exe).
-    private static readonly string Owner = string.Concat("decl", "ayy");
-    private static readonly string Repo  = string.Concat("Gustavos", "Clothes");
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// CONFIGURE ME (one-time) to switch updates on — see AppConfig.UpdateOwner/UpdateRepo.
+// Built from parts so the repo isn't an obvious plaintext string in the binary (the obfuscator
+// also encrypts string constants on release builds, so this URL is not visible in the shipped exe).
+private static readonly string Owner = Settings.AppConfig.UpdateOwner;
+    private static readonly string Repo  = Settings.AppConfig.UpdateRepo;
     // ─────────────────────────────────────────────────────────────────────────────────────────────
 
     private static string ApiUrl => $"https://api.github.com/repos/{Owner}/{Repo}/releases/latest";
 
     // True only once a real owner is filled in — avoids a pointless network call every launch.
-    private static bool IsConfigured => Owner != "YOUR_GITHUB_USERNAME" && !string.IsNullOrWhiteSpace(Owner);
+    private static bool IsConfigured => Settings.AppConfig.UpdatesConfigured;
 
     // The running app's version — comes from <Version> in GustavosClothes.App.csproj. Bump it per release.
     public static string CurrentVersion

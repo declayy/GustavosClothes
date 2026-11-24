@@ -14,6 +14,10 @@ public class AppSettings
     public bool AutoSplit { get; set; } = true;
     public bool OptimizeTextures { get; set; } = true;
     public int MaxTextureSize { get; set; } = 2048;   // 1024 / 2048 / 4096
+    // Cap for the normal/spec maps embedded INSIDE the models. Far lower than the diffuse cap on
+    // purpose: they carry much less visible detail (512 is the vanilla-GTA norm) and they are the
+    // biggest single contributor to pack size when a pack ships them at 2048.
+    public int MaxEmbeddedTextureSize { get; set; } = 512;   // 256 / 512 / 1024 / 2048 (= aus)
     public bool GenerateManifest { get; set; } = true;
     public bool GenerateLods { get; set; } = false;    // opt-in: build lower LODs for server FPS
     public bool AskBuildNames { get; set; } = true;    // prompt per-part naming before each build
@@ -35,18 +39,45 @@ public class AppSettings
         "settings.json"
     );
 
+    /// <summary>Populated when loading failed — the UI can surface it instead of silently losing
+    /// the user's settings (previous builds swallowed the exception and reset everything).</summary>
+    public static string? LastLoadError { get; private set; }
+
     public static AppSettings Load()
     {
+        LastLoadError = null;
         try
         {
             if (File.Exists(SettingsPath))
             {
                 var json = File.ReadAllText(SettingsPath);
-                return JsonConvert.DeserializeObject<AppSettings>(json) ?? new AppSettings();
+                var parsed = JsonConvert.DeserializeObject<AppSettings>(json);
+                if (parsed is null)
+                {
+                    LastLoadError = "Einstellungsdatei enthält keine gültigen Daten.";
+                    BackUpCorrupt();
+                    return new AppSettings();
+                }
+                return parsed;
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            LastLoadError = $"Einstellungsdatei konnte nicht gelesen werden: {ex.Message}";
+            BackUpCorrupt();
+        }
         return new AppSettings();
+    }
+
+    private static void BackUpCorrupt()
+    {
+        try
+        {
+            if (!File.Exists(SettingsPath)) return;
+            var backup = SettingsPath + $".korrupt-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+            File.Move(SettingsPath, backup);   // never silently destroy the user's data
+        }
+        catch { }
     }
 
     public void Save()

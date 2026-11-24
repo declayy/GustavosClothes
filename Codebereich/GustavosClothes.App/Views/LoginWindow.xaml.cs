@@ -8,11 +8,19 @@ namespace GustavosClothes.App.Views;
 
 public partial class LoginWindow : Window
 {
-    private readonly LicenseService _licenseService = new("https://broken-shape-80af.declay.workers.dev", "GustavosClothes");
+    private readonly LicenseService _licenseService =
+        new(Settings.AppConfig.LicenseApiBase, Settings.AppConfig.Product);
+
+    // Guard against a race where the validation finishes AFTER the window was closed/shutdown: the
+    // continuation would try to Show() a main window on a dead dispatcher and resurrect the app.
+    private volatile bool _closed;
+    private readonly System.Threading.CancellationTokenSource _cts = new();
 
     public LoginWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => { _closed = true; _cts.Cancel(); };
+        BuyLink.NavigateUri = new Uri(Settings.AppConfig.BuyUrl);   // single source of truth
         if (AppState.Settings.ShowHwidOnLogin)
             HwidText.Text = HwidProvider.GetHwid();
         else
@@ -34,6 +42,7 @@ public partial class LoginWindow : Window
 
     private async Task TryAutoLogin()
     {
+        if (IsLoginInFlight()) return;   // a manual login is already running
         var key = AppState.Settings.LicenseKey;
         if (string.IsNullOrEmpty(key)) return;
 
@@ -42,14 +51,22 @@ public partial class LoginWindow : Window
         LicenseResult result;
         try
         {
-            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken)
+                                        .WaitAsync(_cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            SetLoading(false);
+            return;
         }
         catch (Exception ex)
         {
             SetLoading(false);
-            ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
+            if (!_closed) ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
             return;
         }
+
+        if (_closed) return;   // user closed the window while validating → nothing to open
 
         if (result.IsValid)
         {
@@ -72,8 +89,12 @@ public partial class LoginWindow : Window
     private void CloseButton_Click(object sender, RoutedEventArgs e)
         => Application.Current.Shutdown();
 
+    private bool _loginInFlight;
+    private bool IsLoginInFlight() => _loginInFlight;
+
     private async void LoginButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_loginInFlight) return;   // ignore double-clicks during validation
         var key = LicenseKeyBox.Text.Trim();
         if (string.IsNullOrEmpty(key))
         {
@@ -81,19 +102,29 @@ public partial class LoginWindow : Window
             return;
         }
 
+        _loginInFlight = true;
         SetLoading(true);
         LicenseResult result;
         try
         {
-            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken);
+            result = await _licenseService.ValidateAsync(key, AppState.Settings.LicenseToken)
+                                        .WaitAsync(_cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            SetLoading(false);
+            return;
         }
         catch (Exception ex)
         {
             SetLoading(false);
-            ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
+            if (!_closed) ShowError("Lizenzprüfung nicht möglich: " + ex.Message);
             return;
         }
+        finally { _loginInFlight = false; }
         SetLoading(false);
+
+        if (_closed) return;
 
         if (result.IsValid)
         {

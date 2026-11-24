@@ -10,7 +10,7 @@ using Orientation = System.Windows.Controls.Orientation;
 
 namespace GustavosClothes.App.Helpers;
 
-public enum ToastType { Info, Success, Error }
+public enum ToastType { Info, Success, Error, Warning }
 
 /// <summary>Lightweight in-app toast notifications (top-right), a premium replacement for MessageBox.</summary>
 public static class ToastService
@@ -21,6 +21,7 @@ public static class ToastService
     public static void Info(string message)    => Show(message, ToastType.Info);
     public static void Success(string message) => Show(message, ToastType.Success);
     public static void Error(string message)   => Show(message, ToastType.Error);
+    public static void Warning(string message) => Show(message, ToastType.Warning);
 
     public static void Show(string message, ToastType type = ToastType.Info)
     {
@@ -33,6 +34,7 @@ public static class ToastService
             {
                 ToastType.Success => (Color.FromRgb(0x10, 0xB9, 0x81), "✓"),
                 ToastType.Error   => (Color.FromRgb(0xEF, 0x44, 0x44), "✕"),
+                ToastType.Warning => (Color.FromRgb(0xE8, 0xA9, 0x2A), "⚠"),
                 _                 => (Color.FromRgb(0x7C, 0x3A, 0xED), "ℹ"),
             };
 
